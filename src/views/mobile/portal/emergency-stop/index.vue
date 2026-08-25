@@ -96,7 +96,7 @@ async function triggerEmergencyStop(equipmentId: string, equipmentName: string) 
       equipment_error_id: EMERGENCY_STOP_ERROR_ID,
       occurred_at: getVNNowString(),
       is_handled: false,
-      notes: `Emergency stop triggered for: ${equipmentName}`,
+      notes: t('page.portal.emergencyStopNotes', { name: equipmentName }) || `Emergency stop triggered for: ${equipmentName}`,
     };
     if (currentUserId) {
       postPayload.handler_ids = [currentUserId];
@@ -158,7 +158,7 @@ onMounted(() => {
           <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
         </button>
         <h1 class="text-sm font-bold text-slate-800 dark:text-zinc-200 m-0 flex-1 truncate">
-          {{ step === 1 ? (t('page.portal.emergencyStopTitle') || 'Dừng Khẩn Cấp') : (t('page.portal.scanEquipment') || 'Chọn thiết bị cần dừng') }}
+          {{ step === 1 ? (t('page.portal.emergencyStopTitle') || 'Dừng Khẩn Cấp') : (t('page.portal.emergencyStopSelectEquip') || 'Chọn thiết bị cần dừng') }}
         </h1>
         <!-- Step badge -->
         <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-red-50 dark:bg-red-950/50 text-red-600 dark:text-red-400 shrink-0">
@@ -234,7 +234,18 @@ onMounted(() => {
     <!-- ─── STEP 2: QR Camera Scan OR List Selection ─── -->
     <div v-if="step === 2" class="flex-1 flex flex-col pt-4 px-4 pb-6">
       <!-- Alert banner -->
-      
+      <div class="w-full mb-4 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60 rounded-2xl px-4 py-3 flex items-start gap-3">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-red-500 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><polygon points="7.86 2 16.14 2 22 7.86 22 16.14 16.14 22 7.86 22 2 16.14 2 7.86 7.86 2"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg>
+        <div>
+          <p class="text-xs font-bold text-red-600 dark:text-red-400 m-0 leading-tight">
+            {{ t('page.portal.emergencyStopAlertTitle') || 'Cảnh Báo Dừng Khẩn Cấp' }}
+          </p>
+          <p class="text-[11px] text-red-500/80 dark:text-red-400/70 m-0 mt-0.5">
+            {{ activeTabKey === 'qrcode' ? (t('page.portal.emergencyScanInstruction') || 'Quét mã QR trên thiết bị để kích hoạt dừng tức thì') : (t('page.portal.emergencyListInstruction') || 'Chọn thiết bị trong danh sách bên dưới để kích hoạt dừng khẩn cấp') }}
+          </p>
+        </div>
+      </div>
+
       <!-- Submitting overlay feedback -->
       <div v-if="submitting" class="flex flex-col items-center justify-center gap-3 py-12">
         <svg class="animate-spin w-8 h-8 text-red-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
@@ -282,7 +293,7 @@ onMounted(() => {
                 <span class="text-[10px] font-mono text-slate-400 dark:text-zinc-500 block mt-0.5">{{ eq.code }}</span>
               </div>
               <div class="shrink-0 flex items-center gap-1 text-red-500 font-bold text-[11px]">
-                <span>Dừng</span>
+                <span>{{ t('page.portal.emergencyStopAction') || 'Dừng' }}</span>
                 <svg class="w-3.5 h-3.5 text-red-500 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" d="m9 18 6-6-6-6" />
                 </svg>

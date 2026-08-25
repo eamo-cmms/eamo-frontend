@@ -190,46 +190,41 @@ watch(
 const floatPos = ref({ x: 0, y: 0 });
 const isInitializedPos = ref(false);
 const isDraggingFloat = ref(false);
-const windowWidth = ref(
-  typeof window !== "undefined" ? window.innerWidth : 375,
-);
-const windowHeight = ref(
-  typeof window !== "undefined" ? window.innerHeight : 667,
-);
+const btnSize = 52;
 
-let dragStart = { x: 0, y: 0 };
-let initialFloatPos = { x: 0, y: 0 };
-let isDragging = false; // did user actually move?
-let pointerMoved = false; // tracks movement within current gesture
+function getDefaultPos() {
+  if (typeof window === "undefined") return { x: 290, y: 470 };
+  return {
+    x: window.innerWidth - btnSize - 24,
+    y: window.innerHeight - btnSize - 116,
+  };
+}
 
 function initFloatPos() {
-  if (typeof window !== "undefined") {
-    windowWidth.value = window.innerWidth;
-    windowHeight.value = window.innerHeight;
-    if (!isInitializedPos.value) {
-      const btnSize = 52;
-      floatPos.value = {
-        x: window.innerWidth - btnSize - 20,
-        y: window.innerHeight - btnSize - 28,
-      };
-      isInitializedPos.value = true;
-    }
+  if (typeof window !== "undefined" && !isInitializedPos.value) {
+    floatPos.value = getDefaultPos();
+    isInitializedPos.value = true;
   }
 }
 
 function handleResize() {
   if (typeof window === "undefined") return;
-  windowWidth.value = window.innerWidth;
-  windowHeight.value = window.innerHeight;
-  const btnSize = 52;
   const maxX = window.innerWidth - btnSize - 12;
   const maxY = window.innerHeight - btnSize - 12;
-  floatPos.value.x = Math.max(12, Math.min(maxX, floatPos.value.x));
-  floatPos.value.y = Math.max(12, Math.min(maxY, floatPos.value.y));
+  if (floatMenuOpen.value) {
+    floatPos.value = getDefaultPos();
+  } else {
+    floatPos.value.x = Math.max(12, Math.min(maxX, floatPos.value.x));
+    floatPos.value.y = Math.max(12, Math.min(maxY, floatPos.value.y));
+  }
 }
 
+let dragStart = { x: 0, y: 0 };
+let initialFloatPos = { x: 0, y: 0 };
+let isDragging = false;
+let pointerMoved = false;
+
 function startDrag(e: PointerEvent) {
-  // capture pointer so we get move/up even outside element
   (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
 
   dragStart = { x: e.clientX, y: e.clientY };
@@ -247,15 +242,18 @@ function onDrag(e: PointerEvent) {
   const dx = e.clientX - dragStart.x;
   const dy = e.clientY - dragStart.y;
 
-  if (!isDragging && (Math.abs(dx) > 6 || Math.abs(dy) > 6)) {
+  if (!isDragging && (Math.abs(dx) > 5 || Math.abs(dy) > 5)) {
     isDragging = true;
     pointerMoved = true;
     isDraggingFloat.value = true;
+    // Close open menu if dragging starts
+    if (floatMenuOpen.value) {
+      floatMenuOpen.value = false;
+    }
   }
 
   if (isDragging) {
     if (e.cancelable) e.preventDefault();
-    const btnSize = 52;
     const maxX = window.innerWidth - btnSize - 12;
     const maxY = window.innerHeight - btnSize - 12;
     floatPos.value = {
@@ -269,15 +267,21 @@ function stopDrag() {
   window.removeEventListener("pointermove", onDrag);
   isDraggingFloat.value = false;
   isDragging = false;
-  // pointerMoved stays true until click handler reads it
 }
 
 function handleFloatBtnClick() {
   if (pointerMoved) {
     pointerMoved = false;
-    return; // was a drag, ignore click
+    return; // Was a drag gesture, do not toggle
   }
-  floatMenuOpen.value = !floatMenuOpen.value;
+
+  if (!floatMenuOpen.value) {
+    // Snap back to optimal bottom-right position before expanding
+    floatPos.value = getDefaultPos();
+    floatMenuOpen.value = true;
+  } else {
+    floatMenuOpen.value = false;
+  }
 }
 
 onUnmounted(() => {
@@ -843,7 +847,7 @@ async function handleMakeAll() {
       </div>
     </Modal>
 
-    <!-- Floating Quick Navigation Speed Dial (||| Icon) -->
+    <!-- Floating Quick Navigation Speed Dial (Draggable, Snaps to Bottom-Right when opened) -->
     <Transition
       enter-active-class="transition-opacity duration-200"
       enter-from-class="opacity-0"
@@ -861,18 +865,13 @@ async function handleMakeAll() {
 
     <div
       class="fixed z-50 select-none touch-none"
+      :class="{ 'transition-all duration-300 ease-[cubic-bezier(0.25,1,0.5,1)]': !isDraggingFloat }"
       :style="{ left: `${floatPos.x}px`, top: `${floatPos.y}px` }"
     >
-      <!-- Expanded Sub-Buttons relative to current position -->
+      <!-- Expanded Sub-Buttons anchored directly above the FAB on the right -->
       <TransitionGroup
         tag="div"
-        :class="[
-          'absolute flex flex-col gap-2.5 transition-all duration-200',
-          floatPos.y > windowHeight / 2 ? 'bottom-full mb-3' : 'top-full mt-3',
-          floatPos.x > windowWidth / 2
-            ? 'right-0 items-end'
-            : 'left-0 items-start',
-        ]"
+        class="absolute bottom-full right-0 mb-3 flex flex-col items-end gap-2.5"
         enter-active-class="transition duration-200 ease-out"
         enter-from-class="opacity-0 translate-y-3 scale-95"
         enter-to-class="opacity-100 translate-y-0 scale-100"
@@ -884,16 +883,13 @@ async function handleMakeAll() {
           <div
             v-for="(item, idx) in floatMenuItems"
             :key="item.path"
-            :style="{ transitionDelay: `${idx * 30}ms` }"
+            :style="{ transitionDelay: `${idx * 25}ms` }"
             @click="handleNavigate(item.path)"
-            :class="[
-              'flex items-center gap-2.5 cursor-pointer group',
-              floatPos.x > windowWidth / 2 ? 'flex-row' : 'flex-row-reverse',
-            ]"
+            class="flex items-center gap-2.5 cursor-pointer group flex-row"
           >
             <!-- Label Pill -->
             <span
-              class="px-3 py-1 rounded-xl text-xs font-semibold shadow-md bg-white dark:bg-zinc-800 text-slate-800 dark:text-zinc-200 border border-slate-200/80 dark:border-zinc-700/80 whitespace-nowrap transition-transform duration-150 group-active:scale-95"
+              class="px-3 py-1.5 rounded-xl text-xs font-semibold shadow-md bg-white dark:bg-zinc-800 text-slate-800 dark:text-zinc-200 border border-slate-200/80 dark:border-zinc-700/80 whitespace-nowrap transition-transform duration-150 group-active:scale-95"
             >
               {{ item.title }}
             </span>
@@ -919,24 +915,25 @@ async function handleMakeAll() {
         </template>
       </TransitionGroup>
 
-      <!-- Main Floating Trigger Button (Draggable FAB) -->
+      <!-- Main Floating Trigger Button (Draggable, click to snap & open) -->
       <button
         type="button"
         :class="[
           floatMenuOpen
-            ? 'bg-slate-700 dark:bg-zinc-600 rotate-45'
-            : 'bg-indigo-600 hover:bg-indigo-500',
-          isDraggingFloat
-            ? 'scale-90 shadow-md'
-            : 'shadow-xl hover:shadow-indigo-500/40',
+            ? 'bg-slate-700 dark:bg-zinc-600 shadow-lg'
+            : 'bg-indigo-600 hover:bg-indigo-500 shadow-xl hover:shadow-indigo-500/40',
+          isDraggingFloat ? 'scale-90 opacity-90' : '',
         ]"
         class="size-13 rounded-full flex items-center justify-center border-0 outline-none cursor-pointer transition-all duration-200 active:scale-90"
         @pointerdown="startDrag"
         @click="handleFloatBtnClick"
       >
         <IconifyIcon
-          :icon="floatMenuOpen ? 'lucide:x' : 'lucide:navigation'"
-          class="size-5 text-white transition-all duration-200"
+          icon="lucide:plus"
+          :class="[
+            'size-6 text-white transition-transform duration-300',
+            floatMenuOpen ? 'rotate-45' : 'rotate-0',
+          ]"
         />
       </button>
     </div>
