@@ -87,6 +87,7 @@ export {
   SunMoon,
   SwatchBook,
   TextQuote,
+  Trash2,
   Underline,
   Undo2,
   Unlink2,

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue';
-import { Modal, Form, Select, Button, message } from 'ant-design-vue';
+import { Modal, Form, Select, Input, Button, message } from 'ant-design-vue';
 import type { Rule } from 'ant-design-vue/es/form';
 import DatePicker from 'ant-design-vue/es/date-picker';
 import dayjs, { type Dayjs } from 'dayjs';
@@ -26,9 +26,11 @@ const formRef = ref();
 const formState = ref<{
   equipment_id: string | undefined;
   datetime: Dayjs | undefined;
+  note: string;
 }>({
   equipment_id: undefined,
   datetime: dayjs(),
+  note: '',
 });
 
 const rules: Record<string, Rule[]> = {
@@ -43,6 +45,7 @@ watch(
       formState.value = {
         equipment_id: undefined,
         datetime: dayjs(),
+        note: '',
       };
       if (formRef.value) {
         formRef.value.resetFields();
@@ -70,6 +73,7 @@ async function handleSubmit(): Promise<void> {
       method: 'PATCH',
       data: {
         datetime: formState.value.datetime.format('YYYY-MM-DD HH:mm:ss'),
+        note: formState.value.note ? formState.value.note.trim() : null,
       }
     });
 
@@ -132,6 +136,17 @@ async function handleSubmit(): Promise<void> {
           show-time
           format="YYYY-MM-DD HH:mm:ss"
           class="w-full"
+        />
+      </Form.Item>
+
+      <Form.Item
+        name="note"
+        :label="$t('page.ops.judgeNotes') || 'Ghi chú / Nội dung thực hiện'"
+      >
+        <Input.TextArea
+          v-model:value="formState.note"
+          :rows="3"
+          :placeholder="$t('page.ops.judgeNotesPlaceholder') || 'Nhập ghi chú nội dung bảo trì...'"
         />
       </Form.Item>
     </Form>

@@ -2,9 +2,8 @@
 import { ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { Popover } from 'ant-design-vue';
-import { IconifyIcon } from '@vben/icons';
+import { EmptyIcon, IconifyIcon } from '@vben/icons';
 import { useI18n } from '@vben/locales';
-import dayjs from 'dayjs';
 import type { BackendNotification } from '#/api/core/notification';
 
 const props = withDefaults(
@@ -141,9 +140,9 @@ function formatDate(dateStr?: string) {
             </div>
           </template>
 
-          <div v-else class="py-8 flex flex-col items-center justify-center text-slate-400">
-            <IconifyIcon icon="lucide:bell-off" class="size-8 mb-2 opacity-50" />
-            <span class="text-sm font-medium">{{ t('page.portal.noNotif') }}</span>
+          <div v-else class="py-8 flex flex-col items-center justify-center text-slate-400 dark:text-zinc-500 gap-2">
+            <EmptyIcon class="size-14 opacity-75" />
+            <span class="text-xs font-medium">{{ t('page.portal.noNotif') || t('common.noData') }}</span>
           </div>
         </div>
 

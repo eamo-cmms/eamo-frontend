@@ -199,9 +199,9 @@ function clearPreferencesAndLogout() {
         <template v-else-if="slot.name === 'fullscreen'">
           <VbenFullScreen class="mr-1" />
         </template>
-        <template v-else-if="slot.name === 'timezone'">
+        <!-- <template v-else-if="slot.name === 'timezone'">
           <TimezoneButton class="mt-0.5 mr-1" />
-        </template>
+        </template> -->
       </slot>
     </template>
   </div>

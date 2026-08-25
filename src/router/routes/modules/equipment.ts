@@ -69,6 +69,15 @@ const routes: RouteRecordRaw[] = [
         },
         children: [
           {
+            name: 'MaintenanceLogs',
+            path: '/maintenance/maintenance-logs',
+            component: () => import('#/views/maintenance/index.vue'),
+            meta: {
+              icon: 'lucide:history',
+              title: $t('page.ops.maintenanceLogs'),
+            },
+          },
+          {
             name: 'OpsMaintenanceCategories',
             path: '/maintenance/maintenance-categories',
             component: () => import('#/views/ops/maintenance-categories/index.vue'),
