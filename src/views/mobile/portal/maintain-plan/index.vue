@@ -273,7 +273,7 @@ watch(selectedDate, () => {
       </div>
 
       <div v-else class="py-12 flex flex-col items-center justify-center bg-white dark:bg-zinc-900 border border-dashed border-slate-200 dark:border-zinc-800 rounded-2xl">
-        <Empty :description="t('page.ops.emptySchedules') || 'Không có kế hoạch bảo trì nào cho ngày này.'" />
+        <Empty :description="t('page.ops.emptySchedules', { date: selectedDate.format('YYYY-MM-DD') })" />
       </div>
     </div>
   </div>
