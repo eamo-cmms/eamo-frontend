@@ -71,6 +71,25 @@ function createRequestClient(baseURL: string, options?: RequestClientOptions) {
     },
   });
 
+  function translateMessage(rawMessage: string): string {
+    if (typeof rawMessage !== 'string' || !rawMessage.trim()) {
+      return rawMessage;
+    }
+    const candidateKeys = [
+      `page.error.${rawMessage}`,
+      `error.${rawMessage}`,
+      `page.${rawMessage}`,
+      rawMessage,
+    ];
+    for (const k of candidateKeys) {
+      const translated = $t(k);
+      if (translated && translated !== k) {
+        return translated;
+      }
+    }
+    return rawMessage;
+  }
+
   // 处理返回的响应数据格式
   // Backend returns { status: 'success', data: ... } — no "code" field.
   // We use responseReturn: 'body' to pass the full response body through.
@@ -81,6 +100,9 @@ function createRequestClient(baseURL: string, options?: RequestClientOptions) {
         return response;
       }
       if (status >= 200 && status < 400) {
+        if (data && typeof data === 'object' && typeof (data as any).message === 'string') {
+          (data as any).message = translateMessage((data as any).message);
+        }
         // If caller requested raw body, return as-is
         if (config.responseReturn === 'body') {
           return data;
@@ -121,20 +143,9 @@ function createRequestClient(baseURL: string, options?: RequestClientOptions) {
         }
 
         if (typeof rawMessage === 'string' && rawMessage.trim()) {
-          const candidateKeys = [
-            `page.error.${rawMessage}`,
-            `error.${rawMessage}`,
-            `page.${rawMessage}`,
-            rawMessage,
-          ];
-          for (const k of candidateKeys) {
-            const translated = $t(k);
-            if (translated && translated !== k) {
-              responseData.message = translated;
-              responseData.error = translated;
-              break;
-            }
-          }
+          const translated = translateMessage(rawMessage);
+          responseData.message = translated;
+          responseData.error = translated;
         }
       }
       return Promise.reject(error);

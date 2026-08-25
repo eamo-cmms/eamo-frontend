@@ -5,6 +5,7 @@ import { $t } from '#/locales';
 const routes: RouteRecordRaw[] = [
   {
     meta: {
+      authority: ['admin', 'manager'],
       icon: 'lucide:building-2',
       order: 50,
       title: $t('page.company.title'),

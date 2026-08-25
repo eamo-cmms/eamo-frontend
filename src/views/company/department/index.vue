@@ -18,10 +18,6 @@ import {
   Spin
 } from 'ant-design-vue';
 
-import { useRoleAccess } from '#/utils/useRoleAccess';
-
-const { isAdmin } = useRoleAccess();
-
 interface DepartmentItem {
   id: string;
   name: string;
@@ -283,7 +279,7 @@ async function handleOk() {
         {{ $t('page.company.btnReset') }}
       </Button>
       <div class="ml-auto">
-        <Button v-if="isAdmin" type="primary" class="bg-[#5c3e35] hover:bg-[#4b332b] border-[#5c3e35] rounded-md font-medium text-white h-full" @click="openAddModal">
+        <Button type="primary" class="bg-[#5c3e35] hover:bg-[#4b332b] border-[#5c3e35] rounded-md font-medium text-white h-full" @click="openAddModal">
           {{ $t('page.company.btnAddDept') }}
         </Button>
       </div>
@@ -313,11 +309,10 @@ async function handleOk() {
             </template>
             <template v-if="column.key === 'actions'">
               <div class="space-x-2">
-                <Button v-if="isAdmin" size="small" class="rounded hover:border-primary hover:text-primary" @click="openEditModal(record as DepartmentItem)">
+                <Button size="small" class="rounded hover:border-primary hover:text-primary" @click="openEditModal(record as DepartmentItem)">
                   {{ $t('page.company.btnEdit') }}
                 </Button>
                 <Popconfirm
-                  v-if="isAdmin"
                   :title="$t('page.company.deleteConfirm')"
                   :ok-text="$t('page.company.btnOk')"
                   :cancel-text="$t('page.company.btnCancel')"

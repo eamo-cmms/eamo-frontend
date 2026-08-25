@@ -22,12 +22,21 @@ import {
   type UpdateUserPayload,
 } from '#/api/core/users';
 import axios from 'axios';
-import { useAccessStore } from '@vben/stores';
-import { useRoleAccess } from '#/utils/useRoleAccess';
-
-const { isAdmin } = useRoleAccess();
+import { useAccessStore, useUserStore } from '@vben/stores';
 import { API_BASE_URL } from '#/api/config';
 import ExpandableContainer from '#/components/ExpandableContainer.vue';
+import UserPermissionModal from './components/UserPermissionModal.vue';
+
+const userStore = useUserStore();
+const isCurrentUserAdmin = computed(() => (userStore.userInfo?.roles || []).includes('admin'));
+
+const showPermissionModal = ref(false);
+const selectedUserForPermission = ref<UserItem | null>(null);
+
+function openPermissionModal(user: UserItem) {
+  selectedUserForPermission.value = user;
+  showPermissionModal.value = true;
+}
 
 // ─── Companies & Departments for dropdown ─────────────────────────────────────
 interface DeptOption { id: string; name: string; company_id?: string }
@@ -223,7 +232,7 @@ const columns = computed(() => [
   {
     title: $t('page.company.colActions'),
     key: 'actions',
-    width: 160,
+    width: 250,
     align: 'right' as const,
   },
 ]);
@@ -446,7 +455,6 @@ onMounted(() => {
       </Button>
       <div class="ml-auto">
         <Button
-          v-if="isAdmin"
           type="primary"
           class="bg-[#5c3e35] hover:bg-[#4b332b] border-[#5c3e35] rounded-md font-medium text-white h-full"
           @click="openAddModal"
@@ -497,9 +505,16 @@ onMounted(() => {
               <span class="text-sm text-gray-500">{{ formatDate(record.created_at) }}</span>
             </template>
             <template v-else-if="column.key === 'actions'">
-              <div class="space-x-2">
+              <div class="flex items-center justify-end gap-1.5 whitespace-nowrap">
                 <Button
-                  v-if="isAdmin"
+                  v-if="isCurrentUserAdmin && !getUserRoles(record).some((r) => r.toLowerCase() === 'admin')"
+                  size="small"
+                  class="rounded border-purple-300 text-purple-700 bg-purple-50/60 hover:bg-purple-100 hover:text-purple-800 font-medium"
+                  @click="openPermissionModal(record as UserItem)"
+                >
+                  {{ $t('page.permissions.btnPermission') || 'Phân quyền' }}
+                </Button>
+                <Button
                   size="small"
                   class="rounded hover:border-primary hover:text-primary"
                   @click="openEditModal(record as UserItem)"
@@ -606,5 +621,12 @@ onMounted(() => {
         </div>
       </Form>
     </Modal>
+
+    <!-- Dynamic Permission Modal -->
+    <UserPermissionModal
+      v-model:open="showPermissionModal"
+      :user="selectedUserForPermission"
+      @success="fetchUsers"
+    />
   </div>
 </template>

@@ -376,6 +376,51 @@
       "showTotal": "Total {total} records"
     }
   },
+  "permissions": {
+    "modalTitle": "User Dynamic Permissions",
+    "btnPermission": "Permissions",
+    "selectedCount": "Selected: {selected} / {total} permissions",
+    "btnSelectAll": "Select All Permissions",
+    "btnDeselectAll": "Deselect All",
+    "btnSelectGroup": "Select Group",
+    "btnDeselectGroup": "Deselect Group",
+    "btnSave": "Save Permissions",
+    "btnClose": "Close",
+    "saveSuccess": "User permissions updated successfully",
+    "loadError": "Failed to load permissions list",
+    "saveError": "Failed to update permissions",
+    "searchPlaceholder": "Search permission by name or code...",
+    "adminNoticeTitle": "Administrator Account (Admin)",
+    "adminNoticeDesc": "Admin role possesses 100% of system permissions by default (Super-Admin Bypass). Manual permission configuration is not required.",
+    "guestNoticeTitle": "Guest Account (Guest)",
+    "guestNoticeDesc": "Guest role has View-Only access. All mutation/CRUD permissions are locked to preserve data integrity.",
+    "engineerNoticeTitle": "Engineer Role Boundary",
+    "engineerNoticeDesc": "Engineer role is strictly prohibited from Organization management (Company, Department, User). You can assign Technical, Checklist, and Maintenance permissions below.",
+    "activeBadge": "{count} / {total} active",
+    "allCategories": "All Categories",
+    "groups": {
+      "organization": {
+        "title": "Organization Management",
+        "desc": "Manage Companies, Departments, and User Accounts (Manager only)"
+      },
+      "equipment_masterdata": {
+        "title": "Equipment Masterdata",
+        "desc": "Manage Equipment, Categories, Parameters, Error Codes, and Units"
+      },
+      "checklist": {
+        "title": "Checklist Operations",
+        "desc": "Create Checklist Sessions, Judge Results, and Manage Schedules"
+      },
+      "maintenance": {
+        "title": "Maintenance Operations",
+        "desc": "Plan Maintenance, Judge Approvals, Manage Schedules, and Maintenance Logs"
+      },
+      "monitoring_logs": {
+        "title": "Monitoring & Operating Logs",
+        "desc": "Record Breakdown Logs, Machine Operating Runtimes, and Parameter Measurements"
+      }
+    }
+  },
   "profile": {
     "name": "Name",
     "namePlaceholder": "Please enter your name",
@@ -1091,6 +1136,7 @@
     "ERR_FORBIDDEN_OWN_NOTIFICATIONS": "Access denied. You can only manage your own notifications.",
     "Unauthenticated.": "Unauthenticated. Please log in again.",
     "Unauthorized.": "Access denied. Unauthorized request.",
+    "This action is unauthorized.": "Access denied. You do not have permission to perform this action.",
     "Server Error": "Internal server error. Please try again later.",
     "Internal Server Error": "Internal server error. Please try again later.",
     "Resource not found.": "Requested resource was not found.",

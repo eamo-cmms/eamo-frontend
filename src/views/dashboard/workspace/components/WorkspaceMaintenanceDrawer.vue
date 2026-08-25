@@ -64,7 +64,7 @@ const emit = defineEmits<{
 }>();
 
 const router = useRouter();
-const { isManager, isAdmin } = useRoleAccess();
+const { isManager } = useRoleAccess();
 
 const visible = computed({
   get: () => props.open,
