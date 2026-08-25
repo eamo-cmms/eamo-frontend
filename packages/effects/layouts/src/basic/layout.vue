@@ -444,12 +444,12 @@ const headerSlots = computed(() => {
         <slot v-if="accessStore.isLockScreen" name="lock-screen"></slot>
       </Transition>
 
-      <template v-if="preferencesButtonPosition.fixed">
+      <!-- <template v-if="preferencesButtonPosition.fixed">
         <Preferences
           class="fixed top-1/2 right-0 z-100 -translate-y-1/2 transform"
           @clear-preferences-and-logout="clearPreferencesAndLogout"
         />
-      </template>
+      </template> -->
       <VbenBackTop />
     </template>
   </VbenAdminLayout>

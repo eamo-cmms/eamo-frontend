@@ -9,6 +9,7 @@ import {
   message,
 } from 'ant-design-vue';
 import dayjs, { type Dayjs } from 'dayjs';
+import { getVNNow, VN_TIMEZONE } from '#/utils/date';
 import {
   listMaintenanceSchedulesApi,
   type ScheduleRow,
@@ -34,7 +35,7 @@ const router = useRouter();
 const { t } = useI18n();
 
 const loading = ref(false);
-const selectedDate = ref<Dayjs>(dayjs());
+const selectedDate = ref<Dayjs>(getVNNow());
 const planGroups = ref<DailyPlanGroup[]>([]);
 
 function getLatestResult(schedule: ScheduleRow): string | null {
@@ -157,7 +158,7 @@ function changeDate(days: number) {
 
 function handleDateChange(val: unknown) {
   if (val) {
-    selectedDate.value = dayjs(val as string | Date);
+    selectedDate.value = dayjs(val as string | Date).tz(VN_TIMEZONE);
   }
 }
 

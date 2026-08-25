@@ -10,6 +10,7 @@ import {
   message,
 } from 'ant-design-vue';
 import dayjs from 'dayjs';
+import { getVNNow, getVNNowString, getVNTodayString, formatVNTime } from '#/utils/date';
 import { requestClient } from '#/api/request';
 import {
   getChecklistSessionDetailApi,
@@ -48,10 +49,10 @@ const judgeDetails = ref<JudgeDetailItem[]>([]);
 const displayDate = computed(() => {
   const queryDate = route.query.date as string;
   if (queryDate) {
-    return dayjs(queryDate).format('YYYY-MM-DD');
+    return formatVNTime(queryDate, 'YYYY-MM-DD');
   }
   return session.value?.session_date 
-    ? dayjs(session.value.session_date).format('YYYY-MM-DD HH:mm') 
+    ? formatVNTime(session.value.session_date, 'YYYY-MM-DD HH:mm') 
     : '';
 });
 
@@ -137,8 +138,8 @@ async function handleJudgeSubmit() {
     const queryDate = route.query.date as string;
 
     const executionDate = queryDate || (session.value.session_date
-      ? dayjs(session.value.session_date).format('YYYY-MM-DD')
-      : dayjs().format('YYYY-MM-DD'));
+      ? formatVNTime(session.value.session_date, 'YYYY-MM-DD')
+      : getVNTodayString());
 
     const scheduleIds = session.value.details
       ?.map((detail) => detail.schedule_id)
@@ -161,10 +162,10 @@ async function handleJudgeSubmit() {
     }
 
     const timestamp = queryDate
-      ? `${queryDate} ${dayjs().format('HH:mm:ss')}`
+      ? `${queryDate} ${getVNNow().format('HH:mm:ss')}`
       : (session.value.session_date
-          ? dayjs(session.value.session_date).format('YYYY-MM-DD HH:mm:ss')
-          : dayjs().format('YYYY-MM-DD HH:mm:ss'));
+          ? formatVNTime(session.value.session_date, 'YYYY-MM-DD HH:mm:ss')
+          : getVNNowString());
 
     await judgeChecklistSessionApi({
       session_id: session.value.id,
@@ -190,7 +191,7 @@ async function handleSingleChecklistJudge(item: JudgeDetailItem, nextResult: str
   if (!session.value) return;
 
   const dateStr = displayDate.value;
-  if (dateStr && dayjs(dateStr).isAfter(dayjs(), 'day')) {
+  if (dateStr && dayjs(dateStr).isAfter(getVNNow(), 'day')) {
     message.error(t('page.ops.dateCannotBeInFuture') || 'Ngày thực hiện không được vượt quá ngày hôm nay');
     throw new Error('Date in future');
   }
@@ -200,8 +201,8 @@ async function handleSingleChecklistJudge(item: JudgeDetailItem, nextResult: str
     : [];
 
   const timestamp = dateStr
-    ? `${dateStr} ${dayjs().format('HH:mm:ss')}`
-    : dayjs().format('YYYY-MM-DD HH:mm:ss');
+    ? `${dateStr} ${getVNNow().format('HH:mm:ss')}`
+    : getVNNowString();
 
   await judgeChecklistSessionApi({
     session_id: session.value.id,

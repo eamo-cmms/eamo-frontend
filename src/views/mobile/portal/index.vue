@@ -2,7 +2,7 @@
 import { ref, onMounted } from "vue";
 import { useRouter } from "vue-router";
 import { Spin, Empty } from "ant-design-vue";
-import dayjs from "dayjs";
+import { getVNTodayString } from "#/utils/date";
 import { useI18n } from "@vben/locales";
 
 import { getChecklistSessionsApi } from "#/api/ops/checklist";
@@ -72,7 +72,7 @@ function handleTouchEnd(e: TouchEvent) {
 // ─── Fetch Checklist Sessions (Loaded identically to /portal/checklist for today) ───
 async function fetchChecklists() {
   try {
-    const todayStr = dayjs().format("YYYY-MM-DD");
+    const todayStr = getVNTodayString();
     const raw = await getChecklistSessionsApi({
       include_details: true,
       start_date: todayStr,
@@ -100,7 +100,7 @@ async function fetchChecklists() {
 // ─── Fetch Maintenance Schedules (Loaded identically to /portal/maintain-plan for today) ───
 async function fetchMaintenance() {
   try {
-    const todayStr = dayjs().format("YYYY-MM-DD");
+    const todayStr = getVNTodayString();
     const rawSchedules = await listMaintenanceSchedulesApi({
       start_date: todayStr,
       end_date: todayStr,

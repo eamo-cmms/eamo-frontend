@@ -8,6 +8,7 @@ import {
   DatePicker,
 } from 'ant-design-vue';
 import dayjs, { type Dayjs } from 'dayjs';
+import { getVNNow, VN_TIMEZONE } from '#/utils/date';
 import { getChecklistSessionsApi } from '#/api/ops/checklist';
 import type {
   ChecklistSession,
@@ -21,7 +22,7 @@ const router = useRouter();
 const { t } = useI18n();
 
 const loading = ref(false);
-const selectedDate = ref<Dayjs>(dayjs());
+const selectedDate = ref<Dayjs>(getVNNow());
 const sessions = ref<ChecklistSession[]>([]);
 
 async function fetchSessions() {
@@ -85,7 +86,7 @@ function changeDate(days: number) {
 
 function handleDateChange(val: unknown) {
   if (val) {
-    selectedDate.value = dayjs(val as string | Date);
+    selectedDate.value = dayjs(val as string | Date).tz(VN_TIMEZONE);
   }
 }
 

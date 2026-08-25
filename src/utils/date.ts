@@ -16,9 +16,15 @@ export function getVNNow(): Dayjs {
 }
 
 /**
+ * Returns current date as Vietnam local date string formatted as 'YYYY-MM-DD'.
+ */
+export function getVNTodayString(format = 'YYYY-MM-DD'): string {
+  return dayjs().tz(VN_TIMEZONE).format(format);
+}
+
+/**
  * Returns current timestamp as Vietnam local time string formatted as 'YYYY-MM-DD HH:mm:ss'.
- * Backend (StoreEquipmentErrorLogRequest / UpdateEquipmentErrorLogRequest) receives this string
- * and converts from VN timezone (Asia/Ho_Chi_Minh) to UTC before persisting.
+ * Used for form submissions and QR scan timestamps across Mobile Portal and Ops modules.
  */
 export function getVNNowString(format = 'YYYY-MM-DD HH:mm:ss'): string {
   return dayjs().tz(VN_TIMEZONE).format(format);

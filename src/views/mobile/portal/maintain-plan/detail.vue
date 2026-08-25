@@ -11,6 +11,7 @@ import {
   message,
 } from 'ant-design-vue';
 import dayjs from 'dayjs';
+import { getVNNow, getVNNowString, getVNTodayString, formatVNTime } from '#/utils/date';
 import { requestClient } from '#/api/request';
 import {
   listMaintenanceSchedulesApi,
@@ -86,7 +87,7 @@ async function loadPlanDetail() {
 
   loading.value = true;
   try {
-    const queryDate = dateStr || dayjs().format('YYYY-MM-DD');
+    const queryDate = dateStr || getVNTodayString();
     const rawSchedules = await listMaintenanceSchedulesApi({
       start_date: queryDate,
       end_date: queryDate,
@@ -114,7 +115,7 @@ async function loadPlanDetail() {
           s.id === planId
       );
       if (allMatches.length > 0) {
-        const firstMatchDate = allMatches[0]?.date ? dayjs(allMatches[0].date).format('YYYY-MM-DD') : queryDate;
+        const firstMatchDate = allMatches[0]?.date ? formatVNTime(allMatches[0].date, 'YYYY-MM-DD') : queryDate;
         dateStr = firstMatchDate;
         matchingSchedules = allMatches.filter(
           (s) => s.date && s.date.startsWith(firstMatchDate)
@@ -142,7 +143,7 @@ async function loadPlanDetail() {
       plan_code: rawPlan?.plan_code || firstSchedule?.plan_code || firstSchedule?.maintenance_plan?.plan_code || 'KẾ HOẠCH BẢO TRÌ',
       equipment_name: firstSchedule?.equipment_name || firstSchedule?.maintenance_plan?.equipment?.name || null,
       equipment_code: firstSchedule?.equipment_code || firstSchedule?.maintenance_plan?.equipment?.code || '—',
-      date: dateStr || (firstSchedule?.date ? dayjs(firstSchedule.date).format('YYYY-MM-DD') : dayjs().format('YYYY-MM-DD')),
+      date: dateStr || (firstSchedule?.date ? formatVNTime(firstSchedule.date, 'YYYY-MM-DD') : getVNTodayString()),
       maintenance_type: firstSchedule?.maintenance_type || firstSchedule?.maintenance_plan?.maintenance_type || rawPlan?.maintenance_type || '—',
     };
 
@@ -198,7 +199,7 @@ async function handleSaveEvaluation() {
   if (judgeItems.value.length === 0) return;
 
   const dateStr = planHeader.value?.date;
-  if (dateStr && dayjs(dateStr).isAfter(dayjs(), 'day')) {
+  if (dateStr && dayjs(dateStr).isAfter(getVNNow(), 'day')) {
     message.error(t('page.ops.dateCannotBeInFuture') || 'Ngày thực hiện không được vượt quá ngày hôm nay');
     return;
   }
@@ -220,8 +221,8 @@ async function handleSaveEvaluation() {
     const payload = {
       plan_id: planId,
       timestamp: dateStr
-        ? `${dateStr} ${dayjs().format('HH:mm:ss')}`
-        : dayjs().format('YYYY-MM-DD HH:mm:ss'),
+        ? `${dateStr} ${getVNNow().format('HH:mm:ss')}`
+        : getVNNowString(),
       results: results as any[],
     };
 
@@ -240,7 +241,7 @@ async function handleSingleMaintenanceJudge(item: JudgeScheduleItem, nextResult:
   if (!item.schedule_id) return;
 
   const dateStr = planHeader.value?.date;
-  if (dateStr && dayjs(dateStr).isAfter(dayjs(), 'day')) {
+  if (dateStr && dayjs(dateStr).isAfter(getVNNow(), 'day')) {
     message.error(t('page.ops.dateCannotBeInFuture') || 'Ngày thực hiện không được vượt quá ngày hôm nay');
     throw new Error('Date in future');
   }
@@ -249,8 +250,8 @@ async function handleSingleMaintenanceJudge(item: JudgeScheduleItem, nextResult:
   const payload = {
     plan_id: planId,
     timestamp: dateStr
-      ? `${dateStr} ${dayjs().format('HH:mm:ss')}`
-      : dayjs().format('YYYY-MM-DD HH:mm:ss'),
+      ? `${dateStr} ${getVNNow().format('HH:mm:ss')}`
+      : getVNNowString(),
     results: [
       {
         schedule_id: item.schedule_id,
