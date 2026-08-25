@@ -165,7 +165,7 @@ async function handleSave() {
     };
 
     if (props.equipmentId) {
-      await axios.patch(`${API_BASE_URL}/v1/equipment/${props.equipmentId}`, payload, {
+      await axios.put(`${API_BASE_URL}/v1/equipment/${props.equipmentId}`, payload, {
         headers: getAuthHeaders(),
       });
       message.success($t('page.equipment.msgUpdateEquipmentSuccess'));
