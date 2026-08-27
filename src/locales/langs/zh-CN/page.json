@@ -54,6 +54,13 @@
       "fault": "Sự cố / Cảnh báo",
       "viewAll": "Xem danh sách",
       "tasksCompleted": "nhiệm vụ",
+      "technicianCol": "Kỹ thuật viên",
+      "tasksCol": "Phân loại tác vụ",
+      "totalOutputCol": "Tổng hoàn thành",
+      "maintenanceUnit": "Bảo trì",
+      "checklistUnit": "Checklist",
+      "period30Days": "30 ngày gần nhất",
+      "noWorkforceData": "Chưa có dữ liệu tác vụ hoàn thành trong 30 ngày qua",
       "hrs": "h"
     },
     "welcomeBack": "Chào mừng bạn quay lại,",

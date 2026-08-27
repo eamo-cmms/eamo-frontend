@@ -131,7 +131,13 @@ async function loadEquipmentSummary(): Promise<void> {
 async function loadWorkspaceStatistics(): Promise<void> {
   workspaceStatsLoading.value = true;
   try {
+    const startDate = dayjs().subtract(1, 'month').format('YYYY-MM-DD');
+    const endDate = dayjs().format('YYYY-MM-DD');
     const res = await axios.get(`${API_BASE_URL}/v1/workspace/statistics`, {
+      params: {
+        start_date: startDate,
+        end_date: endDate,
+      },
       headers: getAuthHeaders(),
     });
     const data = res.data?.data ?? res.data ?? null;

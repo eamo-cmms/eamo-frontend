@@ -1,7 +1,6 @@
 <script lang="ts" setup>
 import { computed } from 'vue';
-import { useRouter } from 'vue-router';
-import { Skeleton, Button } from 'ant-design-vue';
+import { Skeleton } from 'ant-design-vue';
 import { $t } from '#/locales';
 
 interface SummaryItem {
@@ -33,8 +32,6 @@ const props = withDefaults(
   }
 );
 
-const router = useRouter();
-
 const total = computed(() => Number(props.summary?.total_assets.value) || 0);
 const active = computed(() => Number(props.summary?.active_inactive.active) || 0);
 const inactive = computed(() => Number(props.summary?.active_inactive.inactive) || 0);
@@ -50,14 +47,6 @@ function percentage(val: number, base: number): number {
 const activePercent = computed(() => percentage(active.value, total.value));
 const inactivePercent = computed(() => percentage(inactive.value, total.value));
 const errorsPercent = computed(() => percentage(errors.value, total.value));
-
-function goToEquipmentList() {
-  router.push('/equipment');
-}
-
-function goToErrorsList() {
-  router.push('/equipment/errors');
-}
 </script>
 
 <template>
@@ -97,7 +86,7 @@ function goToErrorsList() {
         <!-- 4 Clean Metric Tiles -->
         <div class="grid grid-cols-2 gap-2.5 pt-0.5">
           <!-- Tile 1: Running -->
-          <div class="p-2.5 rounded-lg border border-border bg-muted/20 flex flex-col justify-between">
+          <div class="p-2.5 rounded-lg border border-border bg-muted/20 flex flex-col justify-between transition-colors hover:bg-muted/40">
             <div class="flex items-center justify-between">
               <span class="text-[11px] font-semibold text-muted-foreground">{{ $t('page.dashboard.executive.running') }}</span>
               <span class="size-1.5 rounded-full bg-blue-500" />
@@ -109,7 +98,7 @@ function goToErrorsList() {
           </div>
 
           <!-- Tile 2: Idle -->
-          <div class="p-2.5 rounded-lg border border-border bg-muted/20 flex flex-col justify-between">
+          <div class="p-2.5 rounded-lg border border-border bg-muted/20 flex flex-col justify-between transition-colors hover:bg-muted/40">
             <div class="flex items-center justify-between">
               <span class="text-[11px] font-semibold text-muted-foreground">{{ $t('page.dashboard.executive.idle') }}</span>
               <span class="size-1.5 rounded-full bg-slate-400" />
@@ -121,7 +110,7 @@ function goToErrorsList() {
           </div>
 
           <!-- Tile 3: Maintenance Due -->
-          <div class="p-2.5 rounded-lg border border-border bg-muted/20 flex flex-col justify-between">
+          <div class="p-2.5 rounded-lg border border-border bg-muted/20 flex flex-col justify-between transition-colors hover:bg-muted/40">
             <div class="flex items-center justify-between">
               <span class="text-[11px] font-semibold text-muted-foreground">{{ $t('page.dashboard.executive.maintenanceDue') }}</span>
               <span class="size-1.5 rounded-full bg-amber-500" />
@@ -133,10 +122,7 @@ function goToErrorsList() {
           </div>
 
           <!-- Tile 4: Fault -->
-          <div
-            class="p-2.5 rounded-lg border border-border bg-muted/20 flex flex-col justify-between cursor-pointer transition-colors hover:bg-red-500/5 hover:border-red-500/30"
-            @click="goToErrorsList"
-          >
+          <div class="p-2.5 rounded-lg border border-border bg-muted/20 flex flex-col justify-between transition-colors hover:bg-muted/40">
             <div class="flex items-center justify-between">
               <span class="text-[11px] font-semibold text-muted-foreground">{{ $t('page.dashboard.executive.fault') }}</span>
               <span class="size-1.5 rounded-full bg-red-500" />
