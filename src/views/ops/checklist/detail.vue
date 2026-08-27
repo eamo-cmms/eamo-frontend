@@ -106,7 +106,7 @@ async function loadUsers() {
   } catch (err: unknown) {
     const error = err as { response?: { data?: { message?: string } }; message?: string };
     console.error('loadUsers error:', err);
-    message.error('Không thể tải danh sách người dùng: ' + (error?.response?.data?.message || error?.message || ''));
+    message.error(($t('page.ops.loadUsersError') || 'Không thể tải danh sách người dùng: ') + (error?.response?.data?.message || error?.message || ''));
   }
 }
 
@@ -161,7 +161,7 @@ async function removeDetailRow(index: number) {
       await axios.delete(`${API_BASE_URL}/v1/checklist-details/${item.id}`, {
         headers: getAuthHeaders(),
       });
-      message.success('Xóa hạng mục thành công khỏi máy chủ');
+      message.success($t('page.ops.deleteChecklistItemSuccess') || 'Xóa hạng mục thành công khỏi máy chủ');
     } catch (err: any) {
       message.error(err?.response?.data?.message || $t('page.ops.deleteChecklistItemError'));
       return;
@@ -179,7 +179,7 @@ const rules = computed(() => ({
   equipment_id: [{ required: true, message: $t('page.ops.validationEquipment') }],
   session_date: [{ required: true, message: $t('page.ops.validationDate') }],
   cycle_type: [{ required: formState.value.schedule_mode === 'repeating', message: $t('page.ops.placeholderCycleType') }],
-  cycle_interval: [{ required: formState.value.schedule_mode === 'repeating', type: 'number' as const, min: 1, message: 'Vui lòng nhập khoảng chu kỳ lặp hợp lệ' }],
+  cycle_interval: [{ required: formState.value.schedule_mode === 'repeating', type: 'number' as const, min: 1, message: $t('page.ops.validationCycleInterval') || 'Vui lòng nhập khoảng chu kỳ lặp hợp lệ' }],
 }));
 
 async function handleSubmit() {
@@ -217,7 +217,7 @@ async function handleSubmit() {
         headers: getAuthHeaders(),
       });
 
-      message.success('Cập nhật phiên kiểm tra thành công');
+      message.success($t('page.ops.updateChecklistSuccess') || 'Cập nhật phiên kiểm tra thành công');
     } else {
       // Create session
       const createPayload = {
@@ -236,7 +236,7 @@ async function handleSubmit() {
       const res = await axios.post(`${API_BASE_URL}/v1/checklist-sessions`, createPayload, {
         headers: getAuthHeaders(),
       });
-      message.success('Thêm mới phiên kiểm tra thành công');
+      message.success($t('page.ops.createChecklistSuccess') || 'Thêm mới phiên kiểm tra thành công');
       const created = res.data?.data ?? res.data;
       if (created?.id) {
         router.replace({

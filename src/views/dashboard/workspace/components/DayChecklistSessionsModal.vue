@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { Modal, Table, Tag, Button, Empty } from 'ant-design-vue';
-import type { Dayjs } from 'dayjs';
+import dayjs, { type Dayjs } from 'dayjs';
 import { $t } from '#/locales';
 import type { ChecklistSession, ChecklistDetailItem, ChecklistLog } from '../types';
 
@@ -50,12 +50,30 @@ function getLatestCompletedLog(detail: ChecklistDetailItem): ChecklistLog | unde
     .at(-1);
 }
 
-function getSessionStatus(session: ChecklistSession): 'success' | 'processing' {
-  if (!session.details || session.details.length === 0) return 'processing';
+function getSessionProgress(session: ChecklistSession): {
+  total: number;
+  completed: number;
+  passed: number;
+  failed: number;
+  allPassed: boolean;
+} {
+  if (!session.details || session.details.length === 0) {
+    return { total: 0, completed: 0, passed: 0, failed: 0, allPassed: false };
+  }
+
   const completedLogs = session.details.map(getLatestCompletedLog);
-  const allCompleted = completedLogs.every((log) => log !== undefined);
-  const allPassed = allCompleted && completedLogs.every((log) => log?.result === 'pass');
-  return allPassed ? 'success' : 'processing';
+  const passedCount = completedLogs.filter((log) => log?.status === 'completed' && log?.result === 'pass').length;
+  const failedCount = completedLogs.filter((log) => log?.status === 'completed' && log?.result === 'fail').length;
+  const completedCount = completedLogs.filter((log) => log !== undefined).length;
+  const allPassed = passedCount === session.details.length && session.details.length > 0;
+
+  return {
+    total: session.details.length,
+    completed: completedCount,
+    passed: passedCount,
+    failed: failedCount,
+    allPassed,
+  };
 }
 
 function handleClose() {
@@ -103,8 +121,28 @@ function handleEvaluate(session: ChecklistSession) {
           </template>
 
           <template v-else-if="column.key === 'status'">
-            <Tag :color="getSessionStatus(record as ChecklistSession) === 'success' ? 'success' : 'processing'">
-              {{ getSessionStatus(record as ChecklistSession) === 'success' ? 'Pass' : 'Pending' }}
+            <Tag
+              :color="
+                getSessionProgress(record as ChecklistSession).allPassed
+                  ? 'success'
+                  : (getSessionProgress(record as ChecklistSession).completed > 0 && getSessionProgress(record as ChecklistSession).completed < getSessionProgress(record as ChecklistSession).total) || (getSessionProgress(record as ChecklistSession).passed > 0 && getSessionProgress(record as ChecklistSession).failed > 0)
+                    ? 'warning'
+                    : getSessionProgress(record as ChecklistSession).failed === getSessionProgress(record as ChecklistSession).total && getSessionProgress(record as ChecklistSession).total > 0
+                      ? 'error'
+                      : props.date && props.date.isBefore(dayjs(), 'day')
+                        ? 'error'
+                        : 'processing'
+              "
+            >
+              {{
+                getSessionProgress(record as ChecklistSession).allPassed
+                  ? 'Pass'
+                  : (getSessionProgress(record as ChecklistSession).completed > 0 && getSessionProgress(record as ChecklistSession).completed < getSessionProgress(record as ChecklistSession).total) || (getSessionProgress(record as ChecklistSession).passed > 0 && getSessionProgress(record as ChecklistSession).failed > 0)
+                    ? 'Partial'
+                    : getSessionProgress(record as ChecklistSession).failed === getSessionProgress(record as ChecklistSession).total && getSessionProgress(record as ChecklistSession).total > 0
+                      ? 'Fail'
+                      : 'Pending'
+              }}
             </Tag>
           </template>
 

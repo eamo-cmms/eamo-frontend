@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { Modal, Table, Tag, Button, Empty } from 'ant-design-vue';
-import type { Dayjs } from 'dayjs';
+import dayjs, { type Dayjs } from 'dayjs';
 import { $t } from '#/locales';
 import type { ScheduleRow } from '#/api/ops/maintenance-plans';
 import type { DailyPlanNode } from '../types';
@@ -113,8 +113,24 @@ function handleViewDetail(node: DailyPlanNode) {
           </template>
 
           <template v-else-if="column.key === 'result'">
-            <Tag :color="(record as DailyPlanNode).result === 'Completed' ? 'success' : 'processing'">
-              {{ (record as DailyPlanNode).result }}
+            <Tag
+              :color="
+                (record as DailyPlanNode).completed_items === (record as DailyPlanNode).total_items && (record as DailyPlanNode).total_items > 0
+                  ? 'success'
+                  : (record as DailyPlanNode).completed_items > 0
+                    ? 'warning'
+                    : dayjs((record as DailyPlanNode).date).isBefore(dayjs(), 'day')
+                      ? 'error'
+                      : 'processing'
+              "
+            >
+              {{
+                (record as DailyPlanNode).completed_items === (record as DailyPlanNode).total_items && (record as DailyPlanNode).total_items > 0
+                  ? 'Completed'
+                  : (record as DailyPlanNode).completed_items > 0
+                    ? 'Partial'
+                    : (record as DailyPlanNode).result
+              }}
             </Tag>
           </template>
 

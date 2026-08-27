@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { ref, onMounted, watch, nextTick } from 'vue';
-import { Calendar, Spin, Switch, Select, Radio, Button, Modal, Tag, Badge, Empty, message } from 'ant-design-vue';
+import { Calendar, Spin, Switch, Select, Radio, Button, message } from 'ant-design-vue';
 import dayjs, { Dayjs } from 'dayjs';
 import { requestClient } from '#/api/request';
 import { listUsersApi } from '#/api/core/users';
@@ -128,12 +128,14 @@ watch(
 async function fetchSessions(): Promise<void> {
   loading.value = true;
   try {
+    const currentWeekStart = dayjs().startOf('week').format('YYYY-MM-DD');
     const startOfMonth = calendarValue.value.startOf('month').subtract(7, 'day').format('YYYY-MM-DD');
+    const startDate = filterFromCurrentWeek.value && startOfMonth < currentWeekStart ? currentWeekStart : startOfMonth;
     const endOfMonth = calendarValue.value.endOf('month').add(7, 'day').format('YYYY-MM-DD');
 
     const params: Record<string, string | number | boolean> = {
       include_details: true,
-      start_date: startOfMonth,
+      start_date: startDate,
       end_date: endOfMonth,
       per_page: 500,
     };
@@ -174,25 +176,68 @@ function getLatestCompletedLog(detail: ChecklistDetailItem): ChecklistLog | unde
     .at(-1);
 }
 
-function getSessionStatus(session: ChecklistSession): 'error' | 'success' {
-  if (!session.details || session.details.length === 0) return 'error';
+function getSessionProgress(session: ChecklistSession): {
+  total: number;
+  completed: number;
+  passed: number;
+  failed: number;
+  allPassed: boolean;
+} {
+  if (!session.details || session.details.length === 0) {
+    return { total: 0, completed: 0, passed: 0, failed: 0, allPassed: false };
+  }
 
   const completedLogs = session.details.map(getLatestCompletedLog);
-  const allCompleted = completedLogs.every((log) => log !== undefined);
-  const allPassed = allCompleted && completedLogs.every((log) => log?.result === 'pass');
+  const passedCount = completedLogs.filter((log) => log?.status === 'completed' && log?.result === 'pass').length;
+  const failedCount = completedLogs.filter((log) => log?.status === 'completed' && log?.result === 'fail').length;
+  const completedCount = completedLogs.filter((log) => log !== undefined).length;
+  const allPassed = passedCount === session.details.length && session.details.length > 0;
 
-  return allPassed ? 'success' : 'error';
+  return {
+    total: session.details.length,
+    completed: completedCount,
+    passed: passedCount,
+    failed: failedCount,
+    allPassed,
+  };
 }
 
-function getSessionClass(session: ChecklistSession): string {
-  const status = getSessionStatus(session);
-  if (status === 'success') {
+
+function getSessionClass(session: ChecklistSession, date?: Dayjs): string {
+  const { total, completed, passed, failed, allPassed } = getSessionProgress(session);
+
+  // 1. Hoàn thành toàn bộ & Đạt: Xanh lá (Emerald)
+  if (allPassed) {
     return 'bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/50 hover:bg-emerald-100 dark:hover:bg-emerald-900/40';
   }
+
+  // 2. Đã làm 1 phần (đang làm dở, hoặc vừa có pass vừa có fail): Vàng (Amber)
+  if ((completed > 0 && completed < total) || (passed > 0 && failed > 0)) {
+    return 'bg-amber-50 dark:bg-amber-950/30 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800/50 hover:bg-amber-100 dark:hover:bg-amber-900/40';
+  }
+
+  // 3. Đánh giá toàn bộ Fail, hoặc Quá hạn chưa làm: Đỏ (Rose)
+  const sessionDate = date || (session.session_date ? dayjs(session.session_date) : null);
+  const isOverdue = sessionDate ? sessionDate.isBefore(dayjs(), 'day') : false;
+
+  if (failed === total && total > 0) {
+    return 'bg-rose-50 dark:bg-rose-950/30 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800/50 hover:bg-rose-100 dark:hover:bg-rose-900/40';
+  }
+
+  if (isOverdue) {
+    return 'bg-rose-50 dark:bg-rose-950/30 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800/50 hover:bg-rose-100 dark:hover:bg-rose-900/40';
+  }
+
+  // 4. Chưa làm (Hôm nay / Tương lai): Tím (Indigo)
   return 'bg-indigo-50 dark:bg-indigo-950/30 text-indigo-700 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800/50 hover:bg-indigo-100 dark:hover:bg-indigo-900/40';
 }
 
 function getSessionsForDay(date: Dayjs): ChecklistSession[] {
+  const currentWeekStart = dayjs().startOf('week');
+  if (filterFromCurrentWeek.value && date.isBefore(currentWeekStart, 'day')) {
+    return [];
+  }
+
   const dateStr = date.format('YYYY-MM-DD');
   const dailySessions = new Map<string, ChecklistSession>();
 
@@ -238,7 +283,7 @@ async function handleSubmitted(): Promise<void> {
   emit('refresh-list');
 }
 
-watch([calendarValue, () => props.equipmentId], () => {
+watch([calendarValue, filterFromCurrentWeek, () => props.equipmentId], () => {
   fetchSessions();
 }, { immediate: true });
 
@@ -318,7 +363,7 @@ onMounted(() => {
                 v-for="session in getSessionsForDay(current).slice(0, 2)"
                 :key="session.id"
                 class="p-1 text-xs rounded border cursor-pointer transition-all duration-200 ease-in-out hover:-translate-y-[0.5px] hover:shadow-sm"
-                :class="getSessionClass(session)"
+                :class="getSessionClass(session, current)"
                 :title="session.equipment?.name || session.name || ''"
                 @click.stop="openJudgeModal(session)"
               >
@@ -329,6 +374,21 @@ onMounted(() => {
                   {{ session.equipment?.code || '—' }}
                 </div>
               </div>
+            </div>
+
+            <!-- Bottom slot for More Sessions Button when count > 2 -->
+            <div class="h-6 shrink-0 flex items-end mt-1">
+              <button
+                v-if="getSessionsForDay(current).length > 2"
+                type="button"
+                class="w-full text-left py-0.5 px-1.5 text-[11px] font-semibold text-primary bg-primary/10 hover:bg-primary/20 rounded border border-primary/20 transition-colors flex items-center justify-between cursor-pointer"
+                @click.stop="openDaySessionsModal(current)"
+              >
+                <span>{{ $t('page.ops.moreNodesCount', { count: getSessionsForDay(current).length - 2 }) }}</span>
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3 text-primary shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+                </svg>
+              </button>
             </div>
           </div>
         </template>

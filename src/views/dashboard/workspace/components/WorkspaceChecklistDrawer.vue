@@ -99,18 +99,26 @@ const sessionForm = ref({
 
 function getSessionStatusTag(session: ChecklistSession) {
   if (!session.details || session.details.length === 0) {
-    return { color: 'red', label: $t('page.ops.statusFailed') };
+    return { color: 'blue', label: $t('page.ops.statusPending') || 'Pending' };
   }
-  const allPassed = session.details.every((d) => {
-    const lastLog = d.logs
+  const completedLogs = session.details.map((d) => {
+    return d.logs
       ?.filter((l) => l.status === 'completed')
       .sort((a, b) => (a.checked_at ?? '').localeCompare(b.checked_at ?? ''))
       .at(-1);
-    return lastLog?.result === 'pass';
   });
-  return allPassed
-    ? { color: 'blue', label: $t('page.ops.statusPassed') }
-    : { color: 'red', label: $t('page.ops.statusFailed') };
+
+  const completedCount = completedLogs.filter((l) => l !== undefined).length;
+  if (completedCount === 0) {
+    return { color: 'blue', label: $t('page.ops.statusPending') || 'Pending' };
+  }
+
+  const allPassed = completedCount === session.details.length && completedLogs.every((l) => l?.result === 'pass');
+  if (allPassed) {
+    return { color: 'green', label: $t('page.ops.statusPassed') || 'Pass' };
+  }
+
+  return { color: 'red', label: $t('page.ops.statusFailed') || 'Fail' };
 }
 
 const sessionTableColumns = computed(() => [

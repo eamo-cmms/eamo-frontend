@@ -124,9 +124,9 @@ async function fetchLocalEquipments(): Promise<void> {
 async function fetchSchedules(): Promise<void> {
   loading.value = true;
   try {
-    const todayStr = dayjs().format('YYYY-MM-DD');
+    const currentWeekStart = dayjs().startOf('week').format('YYYY-MM-DD');
     const startOfMonth = calendarValue.value.startOf('month').subtract(7, 'day').format('YYYY-MM-DD');
-    const startDate = filterFromCurrentWeek.value && startOfMonth < todayStr ? todayStr : startOfMonth;
+    const startDate = filterFromCurrentWeek.value && startOfMonth < currentWeekStart ? currentWeekStart : startOfMonth;
     const endDate = calendarValue.value.endOf('month').add(7, 'day').format('YYYY-MM-DD');
 
     const params: { start_date: string; end_date: string; equipment_id?: string; per_page: number } = {
@@ -222,17 +222,21 @@ function getDailyPlanNodes(date: Dayjs): DailyPlanNode[] {
   return Array.from(planMap.values());
 }
 
-function getScheduleClass(result: string | undefined | null): string {
-  switch (result) {
-    case 'Completed':
-      return 'bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/50 hover:bg-emerald-100 dark:hover:bg-emerald-900/40';
-    case 'Partial':
-      return 'bg-amber-50 dark:bg-amber-950/30 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800/50 hover:bg-amber-100 dark:hover:bg-amber-900/40';
-    case 'Failed':
-      return 'bg-rose-50 dark:bg-rose-950/30 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800/50 hover:bg-rose-100 dark:hover:bg-rose-900/40';
-    default:
-      return 'bg-indigo-50 dark:bg-indigo-950/30 text-indigo-700 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800/50 hover:bg-indigo-100 dark:hover:bg-indigo-900/40';
+function getPlanNodeClass(planNode: DailyPlanNode): string {
+  if (planNode.result === 'Completed' || (planNode.completed_items === planNode.total_items && planNode.total_items > 0)) {
+    return 'bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/50 hover:bg-emerald-100 dark:hover:bg-emerald-900/40';
   }
+
+  if (planNode.completed_items > 0 && planNode.completed_items < planNode.total_items) {
+    return 'bg-amber-50 dark:bg-amber-950/30 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800/50 hover:bg-amber-100 dark:hover:bg-amber-900/40';
+  }
+
+  const isOverdue = dayjs(planNode.date).isBefore(dayjs(), 'day');
+  if (isOverdue) {
+    return 'bg-rose-50 dark:bg-rose-950/30 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800/50 hover:bg-rose-100 dark:hover:bg-rose-900/40';
+  }
+
+  return 'bg-indigo-50 dark:bg-indigo-950/30 text-indigo-700 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800/50 hover:bg-indigo-100 dark:hover:bg-indigo-900/40';
 }
 
 function applyWeekFilter(): void {
@@ -389,7 +393,7 @@ function onSelect(date: Dayjs | string): void {
                 v-for="planNode in getDailyPlanNodes(current).slice(0, 2)"
                 :key="planNode.key"
                 class="p-1 text-xs rounded border cursor-pointer transition-all duration-200 ease-in-out hover:-translate-y-[0.5px] hover:shadow-sm"
-                :class="getScheduleClass(planNode.result)"
+                :class="getPlanNodeClass(planNode)"
                 :title="`${planNode.plan_code} (${planNode.completed_items}/${planNode.total_items})`"
                 @click.stop="planNode.schedules[0] && showScheduleDetail(planNode.schedules[0])"
               >
@@ -400,21 +404,6 @@ function onSelect(date: Dayjs | string): void {
                   <span class="font-semibold">{{ planNode.equipment_code }}</span>
                 </div>
               </div>
-            </div>
-
-            <!-- Bottom slot for More Nodes Button when count > 2 -->
-            <div class="h-6 shrink-0 flex items-end mt-1">
-              <button
-                v-if="getDailyPlanNodes(current).length > 2"
-                type="button"
-                class="w-full text-left py-0.5 px-1.5 text-[11px] font-semibold text-primary bg-primary/10 hover:bg-primary/20 rounded border border-primary/20 transition-colors flex items-center justify-between cursor-pointer"
-                @click.stop="openDayNodesModal(current)"
-              >
-                <span>{{ $t('page.ops.moreNodesCount', { count: getDailyPlanNodes(current).length - 2 }) }}</span>
-                <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3 text-primary shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
-                </svg>
-              </button>
             </div>
           </div>
         </template>

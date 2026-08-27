@@ -226,13 +226,13 @@ watch(
 </script>
 
 <template>
-  <div v-if="props.loading" class="h-[340px] p-4 flex flex-col justify-center border border-dashed border-border/40 rounded-lg bg-muted/5">
-    <Skeleton active :paragraph="{ rows: 7, width: ['100%', '92%', '96%', '88%', '94%', '82%', '96%'] }" :title="false" />
+  <div v-if="props.loading" class="h-[230px] p-4 flex flex-col justify-center border border-dashed border-border/40 rounded-lg bg-muted/5">
+    <Skeleton active :paragraph="{ rows: 4, width: ['100%', '92%', '96%', '88%'] }" :title="false" />
   </div>
-  <div v-else-if="props.items && props.items.length > 0" class="h-[340px]">
-    <EchartsUI ref="chartRef" height="340px" />
+  <div v-else-if="props.items && props.items.length > 0" class="h-[230px]">
+    <EchartsUI ref="chartRef" height="230px" />
   </div>
-  <div v-else class="py-8 flex justify-center">
+  <div v-else class="h-[230px] flex items-center justify-center">
     <Empty :description="$t('page.ops.chartNoData')" />
   </div>
 </template>

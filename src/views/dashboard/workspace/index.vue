@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { ref, computed, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
-import { Spin, Button, message } from 'ant-design-vue';
+import { Spin, message } from 'ant-design-vue';
 import { requestClient } from '#/api/request';
 import { listUsersApi } from '#/api/core/users';
 import { useUserStore } from '@vben/stores';
@@ -235,7 +235,6 @@ onMounted(() => {
 
 <template>
   <div class="p-6 space-y-6">
-    <!-- Top Completion Analytics Widget (Above Action Bar) -->
 
     <!-- Workspace Navigation Tab Bar (Pill Control) & Action Buttons -->
     <div class="w-full flex flex-wrap items-center justify-between gap-3">
