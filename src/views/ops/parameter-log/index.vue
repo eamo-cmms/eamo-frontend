@@ -68,37 +68,54 @@ const dateRangeFilter = ref<[Dayjs, Dayjs] | undefined>(undefined);
 const filterParameters = computed(() => {
   if (selectedEquipmentFilter.value) {
     const equip = equipments.value.find((e) => e.id === selectedEquipmentFilter.value);
-    return (equip?.equipment_parameters ?? []).map((p) => ({
+    const params = equip?.equipment_parameters || (equip as any)?.equipmentParameters || [];
+    const list = params.map((p: any) => ({
       id: p.id,
-      name: p.name ? (p.code ? `${p.name} (${p.code})` : p.name) : p.id,
+      name: p.name ? (p.code && !p.name.includes(`(${p.code})`) ? `${p.name} (${p.code})` : p.name) : p.code || p.id,
     }));
+
+    if (selectedParameterFilter.value && !list.some((p: any) => p.id === selectedParameterFilter.value)) {
+      const foundInItems = items.value.find(
+        (it) => it.equipment_id === selectedEquipmentFilter.value &&
+          (it.equipment_parameter_id === selectedParameterFilter.value || it.parameter?.id === selectedParameterFilter.value || it.equipment_parameter?.id === selectedParameterFilter.value)
+      );
+      if (foundInItems) {
+        list.push({
+          id: selectedParameterFilter.value,
+          name: formatParameterName(foundInItems),
+        });
+      }
+    }
+
+    return list;
   }
 
   const allParams: { id: string; name: string }[] = [];
   const seenIds = new Set<string>();
   for (const equip of equipments.value) {
-    if (equip.equipment_parameters) {
-      for (const p of equip.equipment_parameters) {
-        if (!seenIds.has(p.id)) {
-          seenIds.add(p.id);
-          const pName = p.name ? (p.code ? `${p.name} (${p.code})` : p.name) : p.id;
-          allParams.push({
-            id: p.id,
-            name: `${equip.name} - ${pName}`,
-          });
-        }
+    const params = equip?.equipment_parameters || (equip as any)?.equipmentParameters || [];
+    for (const p of params) {
+      if (!seenIds.has(p.id)) {
+        seenIds.add(p.id);
+        const pName = p.name ? (p.code && !p.name.includes(`(${p.code})`) ? `${p.name} (${p.code})` : p.name) : p.code || p.id;
+        allParams.push({
+          id: p.id,
+          name: `${equip.name} - ${pName}`,
+        });
       }
     }
   }
   return allParams;
 });
 
-// Watch selected equipment to reset parameter filter if selected parameter is not valid
-watch(selectedEquipmentFilter, () => {
-  if (selectedParameterFilter.value) {
-    const exists = filterParameters.value.some((p) => p.id === selectedParameterFilter.value);
-    if (!exists) {
-      selectedParameterFilter.value = undefined;
+// Watch selected equipment to reset parameter filter only if user changed equipment and selected parameter is not valid for new equipment
+watch(selectedEquipmentFilter, (newVal, oldVal) => {
+  if (oldVal !== undefined && newVal !== oldVal && equipments.value.length > 0) {
+    if (selectedParameterFilter.value) {
+      const exists = filterParameters.value.some((p: { id: string; name: string }) => p.id === selectedParameterFilter.value);
+      if (!exists) {
+        selectedParameterFilter.value = undefined;
+      }
     }
   }
 });
@@ -175,11 +192,11 @@ async function loadInitialMetadata() {
       fetchEquipmentsApi(),
       fetchUnitsApi()
     ]);
-    equipments.value = rawEquipments.map((item) => ({
+    equipments.value = rawEquipments.map((item: any) => ({
       id: item.id,
       code: item.code,
       name: item.name || item.code,
-      equipment_parameters: item.equipment_parameters || [],
+      equipment_parameters: item.equipment_parameters || item.equipmentParameters || [],
     }));
     units.value = rawUnits;
   } catch (error) {
@@ -206,7 +223,8 @@ function getEquipmentName(id: string): string {
 
 function getParameterName(equipId: string, paramId: string): string {
   const equip = equipments.value.find((e) => e.id === equipId);
-  const param = equip?.equipment_parameters?.find((p) => p.id === paramId);
+  const params = equip?.equipment_parameters || (equip as any)?.equipmentParameters || [];
+  const param = params.find((p: any) => p.id === paramId);
   if (param?.name) {
     return param.code ? `${param.name} (${param.code})` : param.name;
   }
@@ -227,19 +245,30 @@ function getUnitSuffix(unitId: string | null | undefined): string {
   return unit ? ` ${unit.name}` : '';
 }
 
-onMounted(() => {
-  loadInitialMetadata();
-  loadItems();
-
+function syncFromRouteQuery() {
   const eqId = route.query.equipment_id;
   const paramId = route.query.parameter_id;
-  if (eqId && typeof eqId === 'string') {
+  if (typeof eqId === 'string' && eqId) {
     selectedEquipmentFilter.value = eqId;
   }
-  if (paramId && typeof paramId === 'string') {
+  if (typeof paramId === 'string' && paramId) {
     selectedParameterFilter.value = paramId;
   }
+}
+
+onMounted(async () => {
+  syncFromRouteQuery();
+  await loadInitialMetadata();
+  syncFromRouteQuery();
+  loadItems();
 });
+
+watch(
+  () => [route.query.equipment_id, route.query.parameter_id],
+  () => {
+    syncFromRouteQuery();
+  }
+);
 
 function handleSearch() {
   activeSearch.value = searchVal.value;
@@ -261,7 +290,11 @@ const filteredItems = computed(() => {
   }
 
   if (selectedParameterFilter.value) {
-    result = result.filter((item) => item.equipment_parameter_id === selectedParameterFilter.value);
+    result = result.filter((item) =>
+      item.equipment_parameter_id === selectedParameterFilter.value ||
+      item.parameter?.id === selectedParameterFilter.value ||
+      item.equipment_parameter?.id === selectedParameterFilter.value
+    );
   }
 
   if (dateRangeFilter.value && dateRangeFilter.value[0] && dateRangeFilter.value[1]) {
@@ -292,10 +325,24 @@ function openAddModal() {
   isEditing.value = false;
   editId.value = null;
   recordedAtForm.value = dayjs();
+
+  const defaultEquipId = selectedEquipmentFilter.value;
+  const defaultParamId = selectedParameterFilter.value;
+  let defaultUnitId: string | undefined = undefined;
+
+  if (defaultEquipId && defaultParamId) {
+    const equip = equipments.value.find((e) => e.id === defaultEquipId);
+    const params = equip?.equipment_parameters || (equip as any)?.equipmentParameters || [];
+    const param = params.find((p: any) => p.id === defaultParamId);
+    if (param?.unit_id) {
+      defaultUnitId = param.unit_id;
+    }
+  }
+
   formState.value = {
-    equipment_id: undefined,
-    equipment_parameter_id: undefined,
-    unit_id: undefined,
+    equipment_id: defaultEquipId,
+    equipment_parameter_id: defaultParamId,
+    unit_id: defaultUnitId,
     value: '',
   };
   showAddEditModal.value = true;

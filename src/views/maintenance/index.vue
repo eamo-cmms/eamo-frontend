@@ -6,13 +6,11 @@ import {
   Input,
   Select,
   DatePicker,
-  Tag,
   Spin,
   Tooltip,
   message,
 } from 'ant-design-vue';
 import type { TableColumnsType } from 'ant-design-vue';
-import { createIconifyIcon } from '@vben/icons';
 import dayjs, { type Dayjs } from 'dayjs';
 import axios from 'axios';
 import { API_BASE_URL } from '#/api/config';
@@ -24,7 +22,6 @@ import MaintenanceWarningStatusChart from './components/MaintenanceWarningStatus
 import MaintenanceTypeRatioChart from './components/MaintenanceTypeRatioChart.vue';
 
 const RangePicker = DatePicker.RangePicker;
-const ReloadOutlined = createIconifyIcon('ant-design:reload-outlined');
 
 interface EquipmentOption {
   id: string;
@@ -82,7 +79,7 @@ const pageSize = ref(10);
 const searchVal = ref('');
 const activeSearch = ref('');
 const filterEquipmentId = ref<string | undefined>(undefined);
-const filterDateRange = ref<[Dayjs, Dayjs] | null>(null);
+const filterDateRange = ref<[Dayjs, Dayjs] | undefined>(undefined);
 
 const equipments = ref<EquipmentOption[]>([]);
 
@@ -189,7 +186,7 @@ function handleReset() {
   searchVal.value = '';
   activeSearch.value = '';
   filterEquipmentId.value = undefined;
-  filterDateRange.value = null;
+  filterDateRange.value = undefined;
   currentPage.value = 1;
   loadLogs(1);
 }
@@ -200,18 +197,12 @@ function handleTableChange(pagination: any) {
   loadLogs(pagination.current, pagination.pageSize);
 }
 
-async function handleReload() {
-  await Promise.all([loadLogs(currentPage.value), loadStats()]);
-}
-
 function getTypeText(type?: string | null): string {
   if (!type) return '—';
-  const t = type.toLowerCase();
-  if (t === 'corrective') return $t('page.ops.typeCorrective') || 'Sửa chữa đột xuất';
-  if (t === 'periodic') return $t('page.ops.typePeriodic') || 'Bảo trì định kỳ';
-  if (t === 'preventive') return $t('page.ops.typePreventive') || 'Bảo trì phòng ngừa';
-  if (t === 'inspection') return $t('page.ops.typeInspection') || 'Kiểm tra kỹ thuật';
-  return type;
+  const clean = type.trim().replace(/\s+/g, ' ');
+  if (!clean) return '—';
+  const lower = clean.toLowerCase();
+  return lower.charAt(0).toUpperCase() + lower.slice(1);
 }
 
 const columns: TableColumnsType<MaintenanceLogItem> = [
@@ -324,19 +315,6 @@ onMounted(() => {
       <Button type="default" @click="handleReset">
         {{ $t("page.company.btnReset") || 'Đặt lại' }}
       </Button>
-
-      <!-- Right-side actions -->
-      <div class="ml-auto flex items-center gap-2">
-        <Button
-          type="default"
-          class="rounded-md"
-          :loading="loading || statsLoading"
-          @click="handleReload"
-        >
-          <ReloadOutlined />
-          {{ $t("page.equipment.btnReload") || 'Làm mới' }}
-        </Button>
-      </div>
     </div>
 
     <!-- Table Container -->

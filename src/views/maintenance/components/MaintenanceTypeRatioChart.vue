@@ -22,13 +22,30 @@ const { isDark } = usePreferences();
 const chartRef = ref<EchartsUIType>();
 const { renderEcharts } = useEcharts(chartRef);
 
-// Hệ màu lạnh (Cool tone palette)
-const TYPE_COLORS: Record<string, string> = {
-  periodic: '#2563eb',    // Cool Cobalt Blue (Định kỳ)
-  corrective: '#0d9488',  // Cool Emerald Teal (Đột xuất)
-  preventive: '#6366f1',  // Cool Indigo (Phòng ngừa)
-  inspection: '#38bdf8',  // Cool Sky Blue (Kiểm tra)
-};
+// Bảng màu cho các loại hình bảo trì
+const COLOR_PALETTE = [
+  '#2563eb', // Blue
+  '#0d9488', // Teal
+  '#6366f1', // Indigo
+  '#38bdf8', // Sky
+  '#8b5cf6', // Violet
+  '#f59e0b', // Amber
+  '#ef4444', // Red
+  '#64748b', // Slate
+];
+
+/**
+ * Hàm xử lý chính tả & chuẩn hóa văn bản:
+ * Xóa khoảng trắng thừa, chuyển toàn bộ về chữ thường và chỉ in hoa chữ cái đầu tiên
+ */
+function formatTypeName(rawType?: string | null): string {
+  if (!rawType || typeof rawType !== 'string') return 'Chưa phân loại';
+  const clean = rawType.trim().replace(/\s+/g, ' ');
+  if (!clean) return 'Chưa phân loại';
+
+  const lower = clean.toLowerCase();
+  return lower.charAt(0).toUpperCase() + lower.slice(1);
+}
 
 async function renderChart() {
   if (props.loading) {
@@ -43,13 +60,17 @@ async function renderChart() {
   const textColor = isDark.value ? '#cbd5e1' : '#4b5563';
   const timesUnit = $t('page.ops.timesUnit') || 'lần';
 
-  const chartData = props.data.map((item) => ({
-    name: item.name || item.type,
-    value: item.value,
-    itemStyle: {
-      color: TYPE_COLORS[item.type.toLowerCase()] || '#64748b',
-    },
-  }));
+  const chartData = props.data.map((item, index) => {
+    const formattedName = formatTypeName(item.name || item.type);
+
+    return {
+      name: formattedName,
+      value: item.value,
+      itemStyle: {
+        color: COLOR_PALETTE[index % COLOR_PALETTE.length],
+      },
+    };
+  });
 
   renderEcharts({
     tooltip: {
