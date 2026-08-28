@@ -119,9 +119,7 @@ function handleViewDetail(node: DailyPlanNode) {
                   ? 'success'
                   : (record as DailyPlanNode).completed_items > 0
                     ? 'warning'
-                    : dayjs((record as DailyPlanNode).date).isBefore(dayjs(), 'day')
-                      ? 'error'
-                      : 'processing'
+                    : 'error'
               "
             >
               {{

@@ -32,7 +32,7 @@ const emit = defineEmits<{
 }>();
 
 const loading = ref(false);
-const filterFromCurrentWeek = ref(false);
+const filterFromCurrentWeek = ref(true);
 const calendarContainerRef = ref<HTMLDivElement | null>(null);
 const calendarValue = ref<Dayjs>(dayjs());
 const sessions = ref<ChecklistSession[]>([]);
@@ -216,20 +216,8 @@ function getSessionClass(session: ChecklistSession, date?: Dayjs): string {
     return 'bg-amber-50 dark:bg-amber-950/30 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800/50 hover:bg-amber-100 dark:hover:bg-amber-900/40';
   }
 
-  // 3. Đánh giá toàn bộ Fail, hoặc Quá hạn chưa làm: Đỏ (Rose)
-  const sessionDate = date || (session.session_date ? dayjs(session.session_date) : null);
-  const isOverdue = sessionDate ? sessionDate.isBefore(dayjs(), 'day') : false;
-
-  if (failed === total && total > 0) {
-    return 'bg-rose-50 dark:bg-rose-950/30 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800/50 hover:bg-rose-100 dark:hover:bg-rose-900/40';
-  }
-
-  if (isOverdue) {
-    return 'bg-rose-50 dark:bg-rose-950/30 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800/50 hover:bg-rose-100 dark:hover:bg-rose-900/40';
-  }
-
-  // 4. Chưa làm (Hôm nay / Tương lai): Tím (Indigo)
-  return 'bg-indigo-50 dark:bg-indigo-950/30 text-indigo-700 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800/50 hover:bg-indigo-100 dark:hover:bg-indigo-900/40';
+  // 3. Chưa làm (Hôm nay / Tương lai / Quá hạn) hoặc Đánh giá Fail: Đỏ (Rose)
+  return 'bg-rose-50 dark:bg-rose-950/30 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800/50 hover:bg-rose-100 dark:hover:bg-rose-900/40';
 }
 
 function getSessionsForDay(date: Dayjs): ChecklistSession[] {

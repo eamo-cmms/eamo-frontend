@@ -127,11 +127,7 @@ function handleEvaluate(session: ChecklistSession) {
                   ? 'success'
                   : (getSessionProgress(record as ChecklistSession).completed > 0 && getSessionProgress(record as ChecklistSession).completed < getSessionProgress(record as ChecklistSession).total) || (getSessionProgress(record as ChecklistSession).passed > 0 && getSessionProgress(record as ChecklistSession).failed > 0)
                     ? 'warning'
-                    : getSessionProgress(record as ChecklistSession).failed === getSessionProgress(record as ChecklistSession).total && getSessionProgress(record as ChecklistSession).total > 0
-                      ? 'error'
-                      : props.date && props.date.isBefore(dayjs(), 'day')
-                        ? 'error'
-                        : 'processing'
+                    : 'error'
               "
             >
               {{
