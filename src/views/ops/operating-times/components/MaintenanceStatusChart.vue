@@ -13,10 +13,17 @@ interface MaintenanceItemData {
   remaining: number;
 }
 
-const props = defineProps<{
-  data: MaintenanceItemData[];
-  loading?: boolean;
-}>();
+const props = withDefaults(
+  defineProps<{
+    data: MaintenanceItemData[];
+    loading?: boolean;
+    compact?: boolean;
+  }>(),
+  {
+    loading: false,
+    compact: false,
+  },
+);
 
 const { isDark } = usePreferences();
 const chartRef = ref<EchartsUIType>();
@@ -32,20 +39,22 @@ async function renderChart() {
     return;
   }
 
-  const axisTextColor = isDark.value ? '#f1f5f9' : '#334155';
-  const textColor = isDark.value ? '#cbd5e1' : '#4b5563';
+  const axisTextColor = isDark.value ? '#cbd5e1' : '#475569';
+  const textColor = isDark.value ? '#94a3b8' : '#64748b';
+  const splitLineColor = isDark.value ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.05)';
+  const hrsUnit = $t('page.dashboard.executive.hrs');
 
   renderEcharts({
     grid: {
-      bottom: '10%',
+      bottom: props.compact ? '6%' : '8%',
       containLabel: true,
       left: '3%',
-      right: '8%',
-      top: '5%',
+      right: '6%',
+      top: props.compact ? '8%' : '10%',
     },
     series: [
       {
-        barWidth: '55%',
+        barWidth: props.compact ? '40%' : '50%',
         data: props.data.map((item) => item.remaining),
         itemStyle: {
           borderRadius: [0, 4, 4, 0],
@@ -56,8 +65,8 @@ async function renderChart() {
       },
     ],
     textStyle: {
-      fontFamily: 'system-ui, -apple-system, sans-serif',
       color: textColor,
+      fontFamily: 'system-ui, -apple-system, sans-serif',
     },
     tooltip: {
       axisPointer: { type: 'shadow' },
@@ -71,9 +80,9 @@ async function renderChart() {
         if (!Array.isArray(list) || list.length === 0) {
           return '';
         }
-        let res = `${list[0]?.name}<br/>`;
+        let res = `<strong class="text-xs">${list[0]?.name}</strong><br/>`;
         list.forEach((p) => {
-          res += `${p.marker} ${p.seriesName}: ${p.value} hrs<br/>`;
+          res += `${p.marker} ${p.seriesName}: <strong>${p.value} ${hrsUnit}</strong><br/>`;
         });
         return res;
       },
@@ -82,13 +91,21 @@ async function renderChart() {
     xAxis: {
       axisLabel: {
         color: axisTextColor,
-        fontSize: 12,
-        formatter: '{value} hrs',
+        fontSize: 11,
+        formatter: (value: number) => `${value} ${hrsUnit}`,
+      },
+      splitLine: {
+        lineStyle: {
+          color: splitLineColor,
+          type: 'dashed',
+        },
       },
       type: 'value',
     },
     yAxis: {
-      axisLabel: { color: axisTextColor, fontSize: 12, fontWeight: 'medium' },
+      axisLabel: { color: axisTextColor, fontSize: 11, fontWeight: 'medium' },
+      axisLine: { onZero: false },
+      axisTick: { show: false },
       data: props.data.map((item) => item.name),
       type: 'category',
     },
@@ -105,17 +122,22 @@ watch(
 </script>
 
 <template>
-  <div class="border border-border rounded-xl p-4 bg-card flex flex-col h-[360px]">
-    <div class="mb-2">
+  <div
+    :class="[
+      'border border-border rounded-xl p-4 bg-card flex flex-col justify-between shadow-sm',
+      props.compact ? 'h-[240px]' : 'h-[360px]',
+    ]"
+  >
+    <div class="flex items-center justify-between pb-2.5 border-b border-border/60 mb-2">
       <h5 class="text-sm font-bold text-foreground uppercase tracking-wider m-0">
         {{ $t('page.ops.chartMaintenanceStatusTitle') }}
       </h5>
     </div>
-    <Spin :spinning="props.loading">
-      <div v-if="props.data && props.data.length > 0" class="h-[290px]">
-        <EchartsUI ref="chartRef" height="290px" />
+    <Spin :spinning="props.loading" class="flex-1 flex flex-col justify-center">
+      <div v-if="props.data && props.data.length > 0" :class="props.compact ? 'h-[175px]' : 'h-[280px]'">
+        <EchartsUI ref="chartRef" :height="props.compact ? '175px' : '280px'" />
       </div>
-      <div v-else class="py-12 flex justify-center">
+      <div v-else :class="[props.compact ? 'h-[175px]' : 'h-[280px]', 'flex items-center justify-center']">
         <Empty :description="$t('page.ops.noChartData')" />
       </div>
     </Spin>

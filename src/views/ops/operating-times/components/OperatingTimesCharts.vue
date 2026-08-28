@@ -49,7 +49,7 @@ function calculateRowAvailabilityFactor(record: OperatingTimeItem) {
   return Number(((actualOp / plannedOp) * 100).toFixed(2));
 }
 
-// 1. Average Availability Factor (A)
+// 1. Average Availability Factor (A) & Operational Distribution totals
 const avgValue = computed(() => {
   const list = props.filteredItems;
   const totalRecords = list.length;
@@ -61,7 +61,37 @@ const avgValue = computed(() => {
         ) / totalRecords
       : 0;
 
-  return Number(overallAvg.toFixed(2));
+  return Number(overallAvg.toFixed(1));
+});
+
+const totalWorkingHours = computed(() => {
+  return Number(
+    props.filteredItems
+      .reduce((sum, item) => {
+        const wt = Number(item.working_time) || 0;
+        const ps = Number(item.planned_stop_time) || 0;
+        const us = Number(item.unplanned_stop_time) || 0;
+        const actualOp = Number(item.actual_operating_time) || Math.max(0, wt - ps - us);
+        return sum + actualOp;
+      }, 0)
+      .toFixed(1),
+  );
+});
+
+const totalPlannedStopHours = computed(() => {
+  return Number(
+    props.filteredItems
+      .reduce((sum, item) => sum + (Number(item.planned_stop_time) || 0), 0)
+      .toFixed(1),
+  );
+});
+
+const totalUnplannedStopHours = computed(() => {
+  return Number(
+    props.filteredItems
+      .reduce((sum, item) => sum + (Number(item.unplanned_stop_time) || 0), 0)
+      .toFixed(1),
+  );
 });
 
 // 2. Longest operating time
@@ -187,7 +217,7 @@ watch(
           </div>
           <div class="h-3.5 bg-muted/30 rounded-full overflow-hidden flex gap-1 animate-pulse">
             <div class="bg-primary/30 h-full rounded-l-full" :style="{ width: `${70 - i * 12}%` }"></div>
-            <div class="bg-slate-400/30 h-full" :style="{ width: `${10 + i * 5}%` }"></div>
+            <div class="bg-red-500/30 h-full" :style="{ width: `${10 + i * 5}%` }"></div>
           </div>
         </div>
       </div>
@@ -211,8 +241,23 @@ watch(
   </div>
 
   <div v-else :class="props.vertical ? 'grid grid-cols-1 gap-3' : 'grid grid-cols-1 lg:grid-cols-3 gap-4'">
-    <AvgAvailabilityChart :avg-value="avgValue" :loading="false" :compact="props.vertical" />
-    <LongestOperatingChart :data="horizontalData" :loading="false" :compact="props.vertical" />
-    <MaintenanceStatusChart :data="finalMaintenanceData" :loading="false" :compact="props.vertical" />
+    <AvgAvailabilityChart
+      :avg-value="avgValue"
+      :working-hours="totalWorkingHours"
+      :planned-stop-hours="totalPlannedStopHours"
+      :unplanned-stop-hours="totalUnplannedStopHours"
+      :loading="false"
+      :compact="props.vertical"
+    />
+    <LongestOperatingChart
+      :data="horizontalData"
+      :loading="false"
+      :compact="props.vertical"
+    />
+    <MaintenanceStatusChart
+      :data="finalMaintenanceData"
+      :loading="false"
+      :compact="props.vertical"
+    />
   </div>
 </template>

@@ -4,7 +4,7 @@ import type { EchartsUIType } from '@vben/plugins/echarts';
 import { nextTick, ref, watch } from 'vue';
 import { usePreferences } from '@vben/preferences';
 import { EchartsUI, useEcharts } from '@vben/plugins/echarts';
-import { Empty, Spin } from 'ant-design-vue';
+import { Empty, SkeletonInput, Spin } from 'ant-design-vue';
 import { $t } from '#/locales';
 
 interface TopEquipmentItem {
@@ -14,10 +14,16 @@ interface TopEquipmentItem {
   count: number;
 }
 
-const props = defineProps<{
-  data: TopEquipmentItem[];
-  loading?: boolean;
-}>();
+const props = withDefaults(
+  defineProps<{
+    data: TopEquipmentItem[];
+    loading?: boolean;
+  }>(),
+  {
+    data: () => [],
+    loading: false,
+  },
+);
 
 const { isDark } = usePreferences();
 const chartRef = ref<EchartsUIType>();
@@ -33,20 +39,31 @@ async function renderChart() {
     return;
   }
 
-  const axisTextColor = isDark.value ? '#f1f5f9' : '#334155';
-  const textColor = isDark.value ? '#cbd5e1' : '#4b5563';
+  const axisTextColor = isDark.value ? '#cbd5e1' : '#475569';
+  const textColor = isDark.value ? '#94a3b8' : '#64748b';
+  const splitLineColor = isDark.value ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.05)';
 
   // Reverse so highest is on top
   const sortedData = [...props.data].reverse();
   const timesText = $t('page.ops.timesUnit') || 'lần';
+  const seriesName = $t('page.ops.colMaintenanceCount') || 'Số lần bảo trì';
 
   renderEcharts({
     grid: {
-      bottom: '5%',
+      bottom: '6%',
       containLabel: true,
       left: '3%',
       right: '12%',
-      top: '6%',
+      top: '12%',
+    },
+    legend: {
+      data: [seriesName],
+      icon: 'roundRect',
+      itemHeight: 10,
+      itemWidth: 10,
+      right: '2%',
+      textStyle: { color: textColor, fontSize: 11 },
+      top: '0%',
     },
     series: [
       {
@@ -54,22 +71,23 @@ async function renderChart() {
         data: sortedData.map((item) => item.count),
         itemStyle: {
           borderRadius: [0, 4, 4, 0],
-          color: '#2563eb',
+          color: '#3b82f6',
         },
         label: {
-          show: true,
-          position: 'right',
-          color: textColor,
-          fontWeight: 'normal',
+          color: axisTextColor,
+          fontSize: 11,
+          fontWeight: 'bold',
           formatter: `{c} ${timesText}`,
+          position: 'right',
+          show: true,
         },
-        name: $t('page.ops.colMaintenanceCount') || 'Số lần bảo trì',
+        name: seriesName,
         type: 'bar',
       },
     ],
     textStyle: {
-      fontFamily: 'system-ui, -apple-system, sans-serif',
       color: textColor,
+      fontFamily: 'system-ui, -apple-system, sans-serif',
     },
     tooltip: {
       axisPointer: { type: 'shadow' },
@@ -86,24 +104,32 @@ async function renderChart() {
         }
         const item = sortedData[list[0]?.dataIndex];
         const fullName = item?.name ? ` (${item.name})` : '';
-        return `<b>${item?.code || list[0]?.name}</b>${fullName}<br/>${list[0]?.marker} ${list[0]?.seriesName}: <b>${list[0]?.value} ${timesText}</b>`;
+        return `<strong class="text-xs">${item?.code || list[0]?.name}</strong>${fullName}<br/>${list[0]?.marker} ${list[0]?.seriesName}: <strong>${list[0]?.value} ${timesText}</strong>`;
       },
       trigger: 'axis',
     },
     xAxis: {
       axisLabel: {
         color: axisTextColor,
-        fontSize: 12,
+        fontSize: 11,
+      },
+      minInterval: 1,
+      splitLine: {
+        lineStyle: {
+          color: splitLineColor,
+          type: 'dashed',
+        },
       },
       type: 'value',
-      minInterval: 1,
     },
     yAxis: {
       axisLabel: {
         color: axisTextColor,
-        fontSize: 12,
-        fontWeight: 'normal',
+        fontSize: 11,
+        fontWeight: 'bold',
       },
+      axisLine: { onZero: false },
+      axisTick: { show: false },
       data: sortedData.map((item) => item.code || item.name),
       type: 'category',
     },
@@ -120,17 +146,32 @@ watch(
 </script>
 
 <template>
-  <div class="border border-border rounded-xl p-4 bg-card flex flex-col h-[320px]">
-    <div class="mb-2 flex items-center justify-between">
+  <div v-if="props.loading" class="border border-border rounded-xl p-4 bg-card flex flex-col justify-between h-[360px] shadow-sm">
+    <SkeletonInput active size="small" style="width: 60%; height: 16px;" class="mb-2" />
+    <div class="flex-1 flex flex-col justify-center p-3 space-y-3.5">
+      <div v-for="i in 5" :key="i" class="space-y-1.5">
+        <div class="flex justify-between items-center text-xs">
+          <div class="h-3 bg-muted/50 rounded w-20 animate-pulse"></div>
+          <div class="h-3 bg-muted/40 rounded w-10 animate-pulse"></div>
+        </div>
+        <div class="h-3 bg-muted/30 rounded-full overflow-hidden animate-pulse">
+          <div class="bg-primary/30 h-full rounded-full" :style="{ width: `${85 - i * 14}%` }"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div v-else class="border border-border rounded-xl p-4 bg-card flex flex-col justify-between h-[360px] shadow-sm">
+    <div class="flex items-center justify-between pb-2.5 border-b border-border/60 mb-2">
       <h5 class="text-sm font-bold text-foreground uppercase tracking-wider m-0">
         {{ $t('page.ops.chartTopMaintainedTitle') || 'Top Thiết bị bảo trì nhiều nhất' }}
       </h5>
     </div>
-    <Spin :spinning="props.loading">
-      <div v-if="props.data && props.data.length > 0" class="h-[250px]">
-        <EchartsUI ref="chartRef" height="250px" />
+    <Spin :spinning="props.loading" class="flex-1 flex flex-col justify-center">
+      <div v-if="props.data && props.data.length > 0" class="h-[280px]">
+        <EchartsUI ref="chartRef" height="280px" />
       </div>
-      <div v-else class="py-12 flex justify-center">
+      <div v-else class="h-[280px] flex items-center justify-center">
         <Empty :description="$t('page.ops.noChartData') || 'Chưa có dữ liệu thống kê'" />
       </div>
     </Spin>

@@ -355,21 +355,15 @@ onMounted(async () => {
         {{ $t('page.company.btnReset') }}
       </Button>
 
-      <div class="ml-auto flex items-center gap-2">
-        <Button
-          type="default"
-          @click="toggleCharts"
-          :class="[
-            'dark:text-zinc-100 dark:border-zinc-700 dark:hover:text-white',
-            showCharts ? 'border-[#1890ff] text-[#1890ff] dark:border-indigo-500 dark:text-indigo-400' : ''
-          ]"
-        >
-          {{ showCharts ? $t('page.ops.btnHideCharts') : $t('page.ops.btnShowCharts') }}
-        </Button>
+      <Button type="default" class="flex-shrink-0 font-medium" @click="toggleCharts">
+        {{ showCharts ? $t('page.ops.btnHideCharts') : $t('page.ops.btnShowCharts') }}
+      </Button>
+
+      <div class="ml-auto flex-shrink-0 flex items-center gap-2.5">
         <Button
           v-if="isManager"
           type="primary"
-          class="bg-[#5c3e35] hover:bg-[#4b332b] border-[#5c3e35] rounded-md font-medium text-white h-full"
+          class="font-medium rounded-lg shadow-sm"
           @click="openAddModal"
         >
           {{ $t('page.equipment.btnAddError') }}
@@ -406,9 +400,36 @@ onMounted(async () => {
                 >System</span>
               </div>
             </template>
+            <template v-else-if="column.key === 'reason'">
+              <div class="max-w-[280px]">
+                <ExpandableContainer :items="record.reason" :collapsed-height="22">
+                  <span class="text-foreground whitespace-pre-wrap break-words leading-[22px] block w-full">
+                    {{ record.reason }}
+                  </span>
+                </ExpandableContainer>
+              </div>
+            </template>
+            <template v-else-if="column.key === 'fix'">
+              <div class="max-w-[280px]">
+                <ExpandableContainer :items="record.fix" :collapsed-height="22">
+                  <span class="text-foreground whitespace-pre-wrap break-words leading-[22px] block w-full">
+                    {{ record.fix }}
+                  </span>
+                </ExpandableContainer>
+              </div>
+            </template>
+            <template v-else-if="column.key === 'protection_measures'">
+              <div class="max-w-[280px]">
+                <ExpandableContainer :items="record.protection_measures" :collapsed-height="22">
+                  <span class="text-foreground whitespace-pre-wrap break-words leading-[22px] block w-full">
+                    {{ record.protection_measures }}
+                  </span>
+                </ExpandableContainer>
+              </div>
+            </template>
             <template v-else-if="column.key === 'equipment'">
                <div class="flex flex-col gap-1 max-w-[320px]">
-                 <ExpandableContainer :items="record.equipment">
+                 <ExpandableContainer :items="record.equipment" :collapsed-height="30">
                    <Tag
                      v-for="eq in record.equipment"
                      :key="eq.id"

@@ -145,8 +145,9 @@ async function handleOk() {
         <Select
           v-model:value="formState.equipment_id"
           :options="props.equipments"
-          :field-names="{ label: 'name', value: 'id' }"
+          :field-names="{ label: 'code', value: 'id' }"
           :placeholder="$t('page.ops.selectEquipment')"
+          show-search
           class="w-full"
         />
       </FormItem>

@@ -1,11 +1,12 @@
 <script lang="ts" setup>
 import type { EchartsUIType } from '@vben/plugins/echarts';
 
-import { nextTick, ref, watch } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 
 import { $t } from '#/locales';
+import { usePreferences } from '@vben/preferences';
 import { EchartsUI, useEcharts } from '@vben/plugins/echarts';
-import { Empty, Spin } from 'ant-design-vue';
+import { Empty, SkeletonInput } from 'ant-design-vue';
 
 interface EquipmentOption {
   code: string;
@@ -27,12 +28,16 @@ interface MappedItem {
   name: string;
 }
 
-import { usePreferences } from '@vben/preferences';
-
-const props = defineProps<{
-  errors: ErrorItem[];
-  loading: boolean;
-}>();
+const props = withDefaults(
+  defineProps<{
+    errors?: ErrorItem[];
+    loading?: boolean;
+  }>(),
+  {
+    errors: () => [],
+    loading: false,
+  },
+);
 
 const { isDark } = usePreferences();
 const barChartRef = ref<EchartsUIType>();
@@ -40,87 +45,104 @@ const pieChartRef = ref<EchartsUIType>();
 const { renderEcharts: renderBarChart } = useEcharts(barChartRef);
 const { renderEcharts: renderPieChart } = useEcharts(pieChartRef);
 
-async function updateCharts() {
-  await nextTick();
-  if (!barChartRef.value || !pieChartRef.value) {
-    return;
-  }
-
-  const data = props.errors;
-
+const chartData = computed(() => {
+  const data = props.errors || [];
   const mapped: MappedItem[] = data.map((d: ErrorItem) => ({
     count: d.equipment ? d.equipment.length : 0,
     name: d.name,
   }));
 
   mapped.sort((a: MappedItem, b: MappedItem) => a.count - b.count);
-  const chartData = mapped.slice(-8);
+  return mapped.slice(-10);
+});
 
-  const names = chartData.map((d: MappedItem) => d.name);
-  const counts = chartData.map((d: MappedItem) => d.count);
-  const totalLinked = counts.reduce((sum: number, val: number) => sum + val, 0);
+const totalLinked = computed(() => {
+  return chartData.value.reduce((sum: number, val: MappedItem) => sum + val.count, 0);
+});
 
-  const axisTextColor = isDark.value ? '#ffffff' : '#4b5563';
-  const textColor = isDark.value ? '#ffffff' : '#4b5563';
-  const labelColor = isDark.value ? '#ffffff' : '#1e293b';
-  const pieBorderColor = isDark.value ? '#0f172a' : '#ffffff';
-  const splitLineColor = isDark.value ? 'rgba(255,255,255,0.1)' : '#e5e7eb';
+async function updateCharts() {
+  if (props.loading) {
+    return;
+  }
 
-  // Signature color palette for pie chart slices
+  await nextTick();
+  if (!barChartRef.value || !pieChartRef.value) {
+    return;
+  }
+
+  const items = chartData.value;
+  const names = items.map((d) => d.name);
+  const counts = items.map((d) => d.count);
+  const total = totalLinked.value;
+
+  const axisTextColor = isDark.value ? '#cbd5e1' : '#475569';
+  const textColor = isDark.value ? '#94a3b8' : '#64748b';
+  const labelColor = isDark.value ? '#f8fafc' : '#0f172a';
+  const pieBorderColor = isDark.value ? '#1e293b' : '#ffffff';
+  const splitLineColor = isDark.value ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.05)';
+
   const signatureColors = [
-    '#1890ff',
-    '#5ab1ef',
-    '#3aa0ff',
-    '#94a3b8',
-    '#cbd5e1',
-    '#0076e4',
-    '#7ec2f4',
-    '#64748b',
+    '#3b82f6', // 1. Core Base Blue
+    '#0ea5e9', // 2. Sky Blue
+    '#6366f1', // 3. Indigo
+    '#06b6d4', // 4. Cyan Teal
+    '#2563eb', // 5. Royal Blue
+    '#8b5cf6', // 6. Violet Blue
+    '#38bdf8', // 7. Light Azure
+    '#1d4ed8', // 8. Deep Cobalt
+    '#14b8a6', // 9. Modern Teal
+    '#818cf8', // 10. Soft Indigo
   ];
+
+  const seriesLabel = $t('page.equipment.chartEquipmentLinks');
 
   renderBarChart({
     grid: {
-      bottom: '5%',
+      bottom: '6%',
       containLabel: true,
       left: '3%',
-      right: '4%',
-      top: '5%',
+      right: '8%',
+      top: '12%',
     },
     legend: {
-      data: [{ name: $t('page.equipment.chartEquipmentLinks'), icon: 'roundRect' }],
-      bottom: 0,
+      data: [seriesLabel],
+      icon: 'roundRect',
+      itemHeight: 10,
+      itemWidth: 10,
+      right: '2%',
       textStyle: { color: textColor, fontSize: 11 },
+      top: '0%',
     },
     series: [
       {
+        barWidth: '45%',
         data: counts.map((v) => ({
-          value: v,
+          itemStyle: {
+            color: '#3b82f6',
+          },
           label: {
-            show: true,
-            position: 'right',
-            formatter: `{c}`,
             color: axisTextColor,
             fontSize: 11,
+            fontWeight: 'bold',
+            formatter: '{c}',
+            position: 'right',
+            show: true,
           },
-          itemStyle: {
-            color: '#1890ff',
-          },
+          value: v,
         })),
         itemStyle: {
           borderRadius: [0, 4, 4, 0],
         },
-        name: $t('page.equipment.chartEquipmentLinks'),
+        name: seriesLabel,
         type: 'bar',
-        barWidth: '52%',
       },
     ],
     textStyle: {
-      fontFamily: 'system-ui, -apple-system, sans-serif',
       color: textColor,
+      fontFamily: 'system-ui, -apple-system, sans-serif',
     },
     tooltip: {
       axisPointer: { type: 'shadow' },
-      trigger: 'axis',
       formatter: (params: unknown) => {
         const list = params as {
           name: string;
@@ -131,24 +153,31 @@ async function updateCharts() {
         }
         const p = list[0];
         if (!p) return '';
-        return `<strong>${p.name}</strong><br/>${$t('page.equipment.chartEquipmentLinks')}: <strong>${p.value}</strong>`;
+        return `<strong class="text-xs">${p.name}</strong><br/>${seriesLabel}: <strong>${p.value}</strong>`;
       },
+      trigger: 'axis',
     },
     xAxis: {
-      minInterval: 1,
-      type: 'value',
       axisLabel: { color: axisTextColor, fontSize: 11 },
+      minInterval: 1,
       splitLine: {
-        lineStyle: { type: 'dashed', color: splitLineColor, opacity: 0.6 },
+        lineStyle: {
+          color: splitLineColor,
+          type: 'dashed',
+        },
       },
+      type: 'value',
     },
     yAxis: {
       axisLabel: {
-        fontSize: 11,
         color: axisTextColor,
+        fontSize: 11,
+        fontWeight: 'bold',
         overflow: 'truncate',
         width: 140,
       },
+      axisLine: { onZero: false },
+      axisTick: { show: false },
       data: names,
       type: 'category',
     },
@@ -157,70 +186,82 @@ async function updateCharts() {
   renderPieChart({
     color: signatureColors,
     legend: {
+      formatter: (name: string) => {
+        const item = items.find((d) => d.name === name);
+        const pct = total > 0 ? Math.round(((item?.count ?? 0) / total) * 100) : 0;
+        const shortName = name.length > 20 ? `${name.slice(0, 18)}…` : name;
+        return `${shortName} (${pct}%)`;
+      },
+      icon: 'circle',
+      itemHeight: 8,
+      itemWidth: 8,
       orient: 'vertical',
       right: '2%',
-      top: 'middle',
       textStyle: { color: textColor, fontSize: 11 },
-      formatter: (name: string) => {
-        const item = chartData.find((d) => d.name === name);
-        const pct = totalLinked > 0 ? Math.round(((item?.count ?? 0) / totalLinked) * 100) : 0;
-        const shortName = name.length > 22 ? name.slice(0, 20) + '…' : name;
-        return `${shortName}  (${pct}%)`;
-      },
+      top: 'middle',
     },
     series: [
       {
         avoidLabelOverlap: true,
         center: ['30%', '50%'],
-        data: chartData.map((d: MappedItem, idx: number) => {
+        data: items.map((d: MappedItem, idx: number) => {
           const isEmergency =
             d.name.toLowerCase().includes('emergency stop') ||
             d.name.toLowerCase().includes('dừng khẩn cấp');
           return {
-            name: d.name,
-            value: d.count,
             itemStyle: {
               color: isEmergency
                 ? '#ef4444'
                 : signatureColors[idx % signatureColors.length],
             },
+            name: d.name,
+            value: d.count,
           };
         }),
         emphasis: {
-          itemStyle: { shadowBlur: 10, shadowColor: 'rgba(0,0,0,0.15)' },
-          label: { fontSize: 14, fontWeight: 'bold', show: true },
+          scale: true,
+          scaleSize: 4,
         },
         itemStyle: {
           borderColor: pieBorderColor,
-          borderRadius: 8,
+          borderRadius: 6,
           borderWidth: 2,
         },
         label: {
-          show: true,
+          formatter: () => `{val|${total}}\n{sub|${$t('page.equipment.chartLinksLabel')}}`,
           position: 'center',
-          color: labelColor,
-          fontSize: 14,
-          fontWeight: 'bold',
-          formatter: `${totalLinked}\n${$t('page.equipment.chartLinksLabel')}`,
+          rich: {
+            sub: {
+              color: textColor,
+              fontSize: 11,
+              lineHeight: 18,
+            },
+            val: {
+              color: labelColor,
+              fontSize: 22,
+              fontWeight: 800,
+            },
+          },
+          show: true,
         },
         labelLine: { show: false },
         name: $t('page.equipment.chartErrorCount'),
-        radius: ['55%', '78%'],
+        radius: ['58%', '80%'],
         type: 'pie',
       },
     ],
     textStyle: {
-      fontFamily: 'system-ui, -apple-system, sans-serif',
       color: textColor,
+      fontFamily: 'system-ui, -apple-system, sans-serif',
     },
     tooltip: {
       formatter: (params: unknown) => {
         const p = params as {
           name: string;
-          value: number;
           percent: number;
+          value: number;
         };
-        return `${p.name}<br/>${$t('page.equipment.chartEquipmentLinks')}: <strong>${p.value}</strong> (${p.percent}%)`;
+        return `<strong class="text-xs">${p.name}</strong><br/>${seriesLabel}: <strong>${p.value}</strong> (${p.percent}%)`;
       },
       trigger: 'item',
     },
@@ -228,7 +269,7 @@ async function updateCharts() {
 }
 
 watch(
-  [() => props.errors, () => isDark.value],
+  [() => props.errors, () => props.loading, () => isDark.value],
   () => {
     updateCharts();
   },
@@ -237,32 +278,68 @@ watch(
 </script>
 
 <template>
-  <Spin :spinning="props.loading">
-    <div v-if="props.errors.length > 0" class="grid grid-cols-1 md:grid-cols-2 gap-5">
-      <!-- Bar Chart Card -->
-      <div class="border border-border rounded-xl p-4 bg-card">
-        <div class="mb-1">
-          <h5 class="text-xs font-bold text-foreground uppercase tracking-wider m-0">
-            {{ $t('page.equipment.chartFrequencyTitle') }}
-          </h5>
+  <div v-if="props.loading" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+    <!-- Skeleton Card 1 -->
+    <div class="border border-border rounded-xl p-4 bg-card flex flex-col justify-between h-[360px] shadow-sm">
+      <SkeletonInput active size="small" style="width: 55%; height: 16px;" class="mb-2" />
+      <div class="flex-1 flex flex-col justify-center p-3 space-y-3.5">
+        <div v-for="i in 5" :key="i" class="space-y-1.5">
+          <div class="flex justify-between items-center text-xs">
+            <div class="h-3 bg-muted/50 rounded w-20 animate-pulse"></div>
+            <div class="h-3 bg-muted/40 rounded w-8 animate-pulse"></div>
+          </div>
+          <div class="h-3 bg-muted/30 rounded-full overflow-hidden animate-pulse">
+            <div class="bg-primary/30 h-full rounded-full" :style="{ width: `${80 - i * 12}%` }"></div>
+          </div>
         </div>
-        <EchartsUI ref="barChartRef" height="300px" />
-      </div>
-
-      <!-- Pie Chart Card -->
-      <div class="border border-border rounded-xl p-4 bg-card">
-        <div class="mb-1">
-          <h5 class="text-xs font-bold text-foreground uppercase tracking-wider m-0">
-            {{ $t('page.equipment.chartRatioTitle') }}
-          </h5>
-        </div>
-        <EchartsUI ref="pieChartRef" height="300px" />
       </div>
     </div>
 
-    <!-- Empty State -->
-    <div v-else class="py-12 flex justify-center">
-      <Empty :description="$t('page.equipment.chartNoData')" />
+    <!-- Skeleton Card 2 -->
+    <div class="border border-border rounded-xl p-4 bg-card flex flex-col justify-between h-[360px] shadow-sm">
+      <SkeletonInput active size="small" style="width: 50%; height: 16px;" class="mb-2" />
+      <div class="flex-1 flex items-center justify-center p-4">
+        <div class="w-36 h-36 rounded-full border-8 border-muted/30 dark:border-muted/20 border-t-primary/40 animate-spin flex items-center justify-center">
+          <div class="w-16 h-6 bg-muted/40 dark:bg-muted/30 rounded-md animate-pulse"></div>
+        </div>
+      </div>
     </div>
-  </Spin>
+  </div>
+
+  <div v-else-if="props.errors && props.errors.length > 0" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+    <!-- Bar Chart Card -->
+    <div class="border border-border rounded-xl p-4 bg-card flex flex-col justify-between h-[360px] shadow-sm">
+      <div class="flex items-center justify-between pb-2.5 border-b border-border/60 mb-2">
+        <h5 class="text-sm font-bold uppercase tracking-wider text-foreground m-0">
+          {{ $t('page.equipment.chartFrequencyTitle') }}
+        </h5>
+        <span class="text-[11px] font-semibold text-muted-foreground">
+          Top 10
+        </span>
+      </div>
+      <div class="h-[280px]">
+        <EchartsUI ref="barChartRef" height="280px" />
+      </div>
+    </div>
+
+    <!-- Pie Chart Card -->
+    <div class="border border-border rounded-xl p-4 bg-card flex flex-col justify-between h-[360px] shadow-sm">
+      <div class="flex items-center justify-between pb-2.5 border-b border-border/60 mb-2">
+        <h5 class="text-sm font-bold uppercase tracking-wider text-foreground m-0">
+          {{ $t('page.equipment.chartRatioTitle') }}
+        </h5>
+        <span class="text-[11px] font-semibold text-muted-foreground">
+          {{ $t('page.equipment.chartLinksLabel') }}: <strong class="text-foreground">{{ totalLinked }}</strong>
+        </span>
+      </div>
+      <div class="h-[280px]">
+        <EchartsUI ref="pieChartRef" height="280px" />
+      </div>
+    </div>
+  </div>
+
+  <!-- Empty State -->
+  <div v-else class="border border-border rounded-xl p-8 bg-card flex items-center justify-center shadow-sm">
+    <Empty :description="$t('page.equipment.chartNoData')" />
+  </div>
 </template>

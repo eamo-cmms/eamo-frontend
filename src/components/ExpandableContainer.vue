@@ -3,7 +3,7 @@ import { ref, computed, onMounted, nextTick, watch } from 'vue';
 import { $t } from '#/locales';
 
 interface Props {
-  items?: T[] | null;
+  items?: T[] | string | null;
   limit?: number;
   collapsedHeight?: number;
   collapseText?: string;
@@ -22,8 +22,8 @@ const isExpanded = ref(false);
 const containerRef = ref<HTMLElement | null>(null);
 const shouldShowButton = ref(false);
 
-const collapseLabel = computed(() => props.collapseText || $t('page.equipment.btnCollapse'));
-const expandLabel = computed(() => props.expandText || $t('page.equipment.btnShowMore'));
+const collapseLabel = computed(() => props.collapseText || $t('page.equipment.btnCollapse') || 'Thu gọn');
+const expandLabel = computed(() => props.expandText || $t('page.equipment.btnShowMore') || 'Xem thêm');
 
 function checkOverflow() {
   if (containerRef.value) {
@@ -31,7 +31,7 @@ function checkOverflow() {
       shouldShowButton.value = true;
       return;
     }
-    const hasScroll = containerRef.value.scrollHeight > props.collapsedHeight + 4;
+    const hasScroll = containerRef.value.scrollHeight > props.collapsedHeight + 2;
     shouldShowButton.value = hasScroll;
   }
 }
@@ -45,6 +45,7 @@ onMounted(() => {
 watch(
   () => props.items,
   () => {
+    isExpanded.value = false;
     nextTick(() => {
       checkOverflow();
     });

@@ -20,6 +20,7 @@ import { $t } from '#/locales';
 import TopMaintainedEquipmentChart from './components/TopMaintainedEquipmentChart.vue';
 import MaintenanceWarningStatusChart from './components/MaintenanceWarningStatusChart.vue';
 import MaintenanceTypeRatioChart from './components/MaintenanceTypeRatioChart.vue';
+import ExpandableContainer from '#/components/ExpandableContainer.vue';
 
 const RangePicker = DatePicker.RangePicker;
 
@@ -80,6 +81,7 @@ const searchVal = ref('');
 const activeSearch = ref('');
 const filterEquipmentId = ref<string | undefined>(undefined);
 const filterDateRange = ref<[Dayjs, Dayjs] | undefined>(undefined);
+const showCharts = ref(true);
 
 const equipments = ref<EquipmentOption[]>([]);
 
@@ -238,7 +240,7 @@ const columns: TableColumnsType<MaintenanceLogItem> = [
     title: $t('page.ops.judgeNotes') || 'Ghi chú',
     dataIndex: 'note',
     key: 'note',
-    ellipsis: true,
+    width: 280,
   },
 ];
 
@@ -252,7 +254,7 @@ onMounted(() => {
 <template>
   <div class="p-6 space-y-4">
     <!-- 3 Widget Charts Grid -->
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+    <div v-if="showCharts" class="grid grid-cols-1 md:grid-cols-3 gap-4">
       <TopMaintainedEquipmentChart
         :data="statsData.top_maintained"
         :loading="statsLoading"
@@ -314,6 +316,9 @@ onMounted(() => {
       </Button>
       <Button type="default" @click="handleReset">
         {{ $t("page.company.btnReset") || 'Đặt lại' }}
+      </Button>
+      <Button type="default" class="flex-shrink-0 font-medium" @click="showCharts = !showCharts">
+        {{ showCharts ? ($t('page.ops.btnHideCharts') || 'Ẩn phân tích') : ($t('page.ops.btnShowCharts') || 'Xem phân tích') }}
       </Button>
     </div>
 
@@ -377,12 +382,13 @@ onMounted(() => {
 
             <!-- Cột Ghi chú -->
             <template v-else-if="column.key === 'note'">
-              <Tooltip v-if="record.note" :title="record.note">
-                <span class="truncate block max-w-xs text-foreground">
-                  {{ record.note }}
-                </span>
-              </Tooltip>
-              <span v-else class="text-muted-foreground">—</span>
+              <div class="max-w-[280px]">
+                <ExpandableContainer :items="record.note" :collapsed-height="22">
+                  <span class="text-foreground whitespace-pre-wrap break-words leading-[22px] block w-full">
+                    {{ record.note }}
+                  </span>
+                </ExpandableContainer>
+              </div>
             </template>
           </template>
         </Table>

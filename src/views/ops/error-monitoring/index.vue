@@ -8,6 +8,7 @@ import {
   Spin,
   Tag,
   Input,
+  Select,
 } from "ant-design-vue";
 import axios from "axios";
 import { formatVNTime } from "#/utils/date";
@@ -63,9 +64,6 @@ const items = ref<ErrorLogItem[]>([]);
 const EMERGENCY_STOP_ERROR_ID = 'emergency_stop';
 
 function getRowClassName(record: ErrorLogItem): string {
-  if (record.equipment_error_id === EMERGENCY_STOP_ERROR_ID && !isSoftDeleted(record) && !record.is_handled) {
-    return 'emergency-stop-row';
-  }
   if (isSoftDeleted(record) || record.is_handled) {
     return 'opacity-50 pointer-events-none';
   }
@@ -84,6 +82,32 @@ const selectedRecord = ref<ErrorLogItem | null>(null);
 
 const searchVal = ref("");
 const activeSearch = ref("");
+const filterEquipmentId = ref<string | undefined>(undefined);
+const activeEquipmentId = ref<string | undefined>(undefined);
+const filterErrorId = ref<string | undefined>(undefined);
+const activeErrorId = ref<string | undefined>(undefined);
+const filterStatus = ref<string | undefined>(undefined);
+const activeStatus = ref<string | undefined>(undefined);
+
+const statusOptions = [
+  { label: "Active Error", value: "active" },
+  { label: "Resolved", value: "resolved" },
+  { label: "Restarted", value: "restarted" },
+];
+
+function filterEquipmentOption(input: string, option?: { name?: string; code?: string; label?: string }): boolean {
+  if (!option) return false;
+  const name = option.name || option.label || "";
+  const code = option.code || "";
+  const query = input.toLowerCase();
+  return name.toLowerCase().includes(query) || code.toLowerCase().includes(query);
+}
+
+function filterErrorOption(input: string, option?: { name?: string; label?: string; value?: string }): boolean {
+  if (!option) return false;
+  const name = option.name || option.label || "";
+  return name.toLowerCase().includes(input.toLowerCase());
+}
 
 function getAuthHeaders() {
   const accessStore = useAccessStore();
@@ -172,7 +196,7 @@ async function loadItems() {
 
 function getEquipmentName(id: string) {
   const equip = equipments.value.find((e) => e.id === id);
-  return equip ? `${equip.name} (${equip.code})` : id;
+  return equip ? equip.code : id;
 }
 
 function getErrorName(record: ErrorLogItem) {
@@ -204,11 +228,20 @@ onMounted(() => {
 
 function handleSearch() {
   activeSearch.value = searchVal.value;
+  activeEquipmentId.value = filterEquipmentId.value;
+  activeErrorId.value = filterErrorId.value;
+  activeStatus.value = filterStatus.value;
 }
 
 function handleReset() {
   searchVal.value = "";
+  filterEquipmentId.value = undefined;
+  filterErrorId.value = undefined;
+  filterStatus.value = undefined;
   activeSearch.value = "";
+  activeEquipmentId.value = undefined;
+  activeErrorId.value = undefined;
+  activeStatus.value = undefined;
 }
 
 const filteredItems = computed(() => {
@@ -224,6 +257,30 @@ const filteredItems = computed(() => {
       );
     });
   }
+
+  if (activeEquipmentId.value) {
+    res = res.filter((item) => item.equipment_id === activeEquipmentId.value);
+  }
+
+  if (activeErrorId.value) {
+    res = res.filter((item) => item.equipment_error_id === activeErrorId.value);
+  }
+
+  if (activeStatus.value) {
+    res = res.filter((item) => {
+      if (activeStatus.value === "resolved") {
+        return item.is_handled || Boolean(item.handled_at);
+      }
+      if (activeStatus.value === "restarted") {
+        return !item.is_handled && !item.handled_at && Boolean(item.restarted_at);
+      }
+      if (activeStatus.value === "active") {
+        return !item.is_handled && !item.handled_at && !item.restarted_at;
+      }
+      return true;
+    });
+  }
+
   return sortBySoftDeleted(
     [...res].sort((a, b) => {
       const aHandled = a.is_handled ? 1 : 0;
@@ -283,14 +340,18 @@ const columns = computed(() => [
     title: $t("page.ops.colEquipment"),
     dataIndex: "equipment_id",
     key: "equipment_id",
+    sorter: (a: ErrorLogItem, b: ErrorLogItem) =>
+      getEquipmentName(a.equipment_id).localeCompare(getEquipmentName(b.equipment_id)),
   },
   {
     title: "Error",
     dataIndex: "equipment_error_id",
     key: "equipment_error_id",
+    sorter: (a: ErrorLogItem, b: ErrorLogItem) =>
+      getErrorName(a).localeCompare(getErrorName(b)),
   },
   {
-    title: "Status",
+    title: $t("page.ops.status") || "Status",
     key: "status",
     align: "center" as const,
   },
@@ -298,12 +359,21 @@ const columns = computed(() => [
     title: "Occurred At",
     dataIndex: "occurred_at",
     key: "occurred_at",
+    sorter: (a: ErrorLogItem, b: ErrorLogItem) => {
+      const timeA = a.occurred_at ? new Date(a.occurred_at).getTime() : 0;
+      const timeB = b.occurred_at ? new Date(b.occurred_at).getTime() : 0;
+      return timeA - timeB;
+    },
   },
-
   {
     title: "Handled At",
     dataIndex: "handled_at",
     key: "handled_at",
+    sorter: (a: ErrorLogItem, b: ErrorLogItem) => {
+      const timeA = a.handled_at ? new Date(a.handled_at).getTime() : 0;
+      const timeB = b.handled_at ? new Date(b.handled_at).getTime() : 0;
+      return timeA - timeB;
+    },
   },
   {
     title: "Handler",
@@ -328,17 +398,44 @@ const columns = computed(() => [
       <Input
         v-model:value="searchVal"
         :placeholder="$t('page.equipment.placeholderName')"
-        class="max-w-[280px]"
+        class="max-w-[240px] flex-shrink-0"
         allow-clear
         @press-enter="handleSearch"
       />
-      <Button type="default" @click="handleSearch">
+      <Select
+        v-model:value="filterEquipmentId"
+        :placeholder="$t('page.ops.selectEquipment')"
+        class="min-w-[200px] flex-shrink-0"
+        allow-clear
+        show-search
+        :options="equipments"
+        :field-names="{ label: 'code', value: 'id' }"
+        :filter-option="filterEquipmentOption"
+      />
+      <Select
+        v-model:value="filterErrorId"
+        :placeholder="$t('page.ops.selectError')"
+        class="min-w-[180px] flex-shrink-0"
+        allow-clear
+        show-search
+        :options="allMasterErrors"
+        :field-names="{ label: 'name', value: 'id' }"
+        :filter-option="filterErrorOption"
+      />
+      <Select
+        v-model:value="filterStatus"
+        :placeholder="$t('page.ops.status')"
+        class="min-w-[150px] flex-shrink-0"
+        allow-clear
+        :options="statusOptions"
+      />
+      <Button type="default" class="flex-shrink-0 font-medium" @click="handleSearch">
         {{ $t("page.company.btnFilter") }}
       </Button>
-      <Button type="default" @click="handleReset">
+      <Button type="default" class="flex-shrink-0 font-medium" @click="handleReset">
         {{ $t("page.company.btnReset") }}
       </Button>
-      <div class="ml-auto flex gap-2">
+      <div class="ml-auto flex gap-2 flex-shrink-0">
         <Button
           type="default"
           class="rounded-md font-medium border-emerald-600 text-emerald-600 hover:bg-emerald-50"
@@ -379,7 +476,13 @@ const columns = computed(() => [
               <span>{{ getEquipmentName(record.equipment_id) }}</span>
             </template>
             <template v-else-if="column.key === 'equipment_error_id'">
-              <span>{{ getErrorName(record as ErrorLogItem) }}</span>
+              <span
+                :class="{
+                  'text-red-600 dark:text-red-400 font-semibold': record.equipment_error_id === EMERGENCY_STOP_ERROR_ID,
+                }"
+              >
+                {{ getErrorName(record as ErrorLogItem) }}
+              </span>
             </template>
             <template v-else-if="column.key === 'status'">
               <Tag v-if="record.is_handled || record.handled_at" color="green">Resolved</Tag>
@@ -466,15 +569,4 @@ const columns = computed(() => [
 </template>
 
 <style scoped>
-:deep(.emergency-stop-row) {
-  background-color: rgba(239, 68, 68, 0.08) !important;
-}
-
-:deep(.emergency-stop-row:hover > td) {
-  background-color: rgba(239, 68, 68, 0.14) !important;
-}
-
-:deep(.emergency-stop-row > td) {
-  background-color: rgba(239, 68, 68, 0.08) !important;
-}
 </style>
