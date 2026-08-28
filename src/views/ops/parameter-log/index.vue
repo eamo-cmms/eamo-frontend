@@ -61,61 +61,36 @@ const showBarChart = ref(true);
 const searchVal = ref('');
 const activeSearch = ref('');
 const selectedEquipmentFilter = ref<string | undefined>(undefined);
-const selectedParameterFilter = ref<string | undefined>(undefined);
+const selectedParameterFilters = ref<string[]>([]);
 const dateRangeFilter = ref<[Dayjs, Dayjs] | undefined>(undefined);
 
-// Dynamic parameters list for parameter filter select
+// Dynamic parameters list for parameter filter select (displaying parameter code)
 const filterParameters = computed(() => {
-  if (selectedEquipmentFilter.value) {
-    const equip = equipments.value.find((e) => e.id === selectedEquipmentFilter.value);
-    const params = equip?.equipment_parameters || (equip as any)?.equipmentParameters || [];
-    const list = params.map((p: any) => ({
-      id: p.id,
-      name: p.name ? (p.code && !p.name.includes(`(${p.code})`) ? `${p.name} (${p.code})` : p.name) : p.code || p.id,
-    }));
-
-    if (selectedParameterFilter.value && !list.some((p: any) => p.id === selectedParameterFilter.value)) {
-      const foundInItems = items.value.find(
-        (it) => it.equipment_id === selectedEquipmentFilter.value &&
-          (it.equipment_parameter_id === selectedParameterFilter.value || it.parameter?.id === selectedParameterFilter.value || it.equipment_parameter?.id === selectedParameterFilter.value)
-      );
-      if (foundInItems) {
-        list.push({
-          id: selectedParameterFilter.value,
-          name: formatParameterName(foundInItems),
-        });
-      }
-    }
-
-    return list;
-  }
-
-  const allParams: { id: string; name: string }[] = [];
+  const list: { id: string; name: string }[] = [];
   const seenIds = new Set<string>();
+
   for (const equip of equipments.value) {
     const params = equip?.equipment_parameters || (equip as any)?.equipmentParameters || [];
     for (const p of params) {
       if (!seenIds.has(p.id)) {
         seenIds.add(p.id);
-        const pName = p.name ? (p.code && !p.name.includes(`(${p.code})`) ? `${p.name} (${p.code})` : p.name) : p.code || p.id;
-        allParams.push({
+        list.push({
           id: p.id,
-          name: `${equip.name} - ${pName}`,
+          name: p.code || p.name || p.id,
         });
       }
     }
   }
-  return allParams;
+  return list;
 });
 
-// Watch selected equipment to reset parameter filter only if user changed equipment and selected parameter is not valid for new equipment
+// Watch selected equipment to reset parameter filter only if user changed equipment and selected parameters are not valid for new equipment
 watch(selectedEquipmentFilter, (newVal, oldVal) => {
   if (oldVal !== undefined && newVal !== oldVal && equipments.value.length > 0) {
-    if (selectedParameterFilter.value) {
-      const exists = filterParameters.value.some((p: { id: string; name: string }) => p.id === selectedParameterFilter.value);
-      if (!exists) {
-        selectedParameterFilter.value = undefined;
-      }
+    if (selectedParameterFilters.value.length > 0) {
+      selectedParameterFilters.value = selectedParameterFilters.value.filter((id) =>
+        filterParameters.value.some((p) => p.id === id)
+      );
     }
   }
 });
@@ -252,7 +227,7 @@ function syncFromRouteQuery() {
     selectedEquipmentFilter.value = eqId;
   }
   if (typeof paramId === 'string' && paramId) {
-    selectedParameterFilter.value = paramId;
+    selectedParameterFilters.value = paramId.includes(',') ? paramId.split(',') : [paramId];
   }
 }
 
@@ -278,8 +253,16 @@ function handleReset() {
   searchVal.value = '';
   activeSearch.value = '';
   selectedEquipmentFilter.value = undefined;
-  selectedParameterFilter.value = undefined;
+  selectedParameterFilters.value = [];
   dateRangeFilter.value = undefined;
+}
+
+function filterSelectOption(input: string, option?: Record<string, any>) {
+  if (!input) return true;
+  const search = input.toLowerCase().trim();
+  const label = String(option?.label ?? option?.name ?? '').toLowerCase();
+  const value = String(option?.value ?? option?.id ?? '').toLowerCase();
+  return label.includes(search) || value.includes(search);
 }
 
 const filteredItems = computed(() => {
@@ -289,12 +272,11 @@ const filteredItems = computed(() => {
     result = result.filter((item) => item.equipment_id === selectedEquipmentFilter.value);
   }
 
-  if (selectedParameterFilter.value) {
-    result = result.filter((item) =>
-      item.equipment_parameter_id === selectedParameterFilter.value ||
-      item.parameter?.id === selectedParameterFilter.value ||
-      item.equipment_parameter?.id === selectedParameterFilter.value
-    );
+  if (selectedParameterFilters.value.length > 0) {
+    result = result.filter((item) => {
+      const pId = item.equipment_parameter_id || item.parameter?.id || item.equipment_parameter?.id;
+      return pId && selectedParameterFilters.value.includes(pId);
+    });
   }
 
   if (dateRangeFilter.value && dateRangeFilter.value[0] && dateRangeFilter.value[1]) {
@@ -327,7 +309,7 @@ function openAddModal() {
   recordedAtForm.value = dayjs();
 
   const defaultEquipId = selectedEquipmentFilter.value;
-  const defaultParamId = selectedParameterFilter.value;
+  const defaultParamId = selectedParameterFilters.value.length > 0 ? selectedParameterFilters.value[0] : undefined;
   let defaultUnitId: string | undefined = undefined;
 
   if (defaultEquipId && defaultParamId) {
@@ -571,10 +553,10 @@ const columns = computed(() => [
     </div>
     <!-- Inline Parameter Line Chart Component (shown when parameter is selected) -->
     <ParameterLineChart
-      v-if="selectedParameterFilter && showBarChart"
+      v-if="selectedParameterFilters.length > 0 && showBarChart"
       :items="filteredItems"
       :units="units"
-      :parameter-id="selectedParameterFilter"
+      :parameter-ids="selectedParameterFilters"
       :equipment-id="selectedEquipmentFilter"
       :equipments="equipments"
     />
@@ -589,24 +571,16 @@ const columns = computed(() => [
         @press-enter="handleSearch"
       />
       <Select
-        v-model:value="selectedEquipmentFilter"
-        :options="equipments"
-        :field-names="{ label: 'name', value: 'id' }"
-        :placeholder="$t('page.ops.selectEquipment')"
-        allow-clear
-        show-search
-        option-filter-prop="name"
-        class="w-[200px]"
-      />
-      <Select
-        v-model:value="selectedParameterFilter"
+        v-model:value="selectedParameterFilters"
+        mode="multiple"
+        :max-tag-count="'responsive'"
         :options="filterParameters"
         :field-names="{ label: 'name', value: 'id' }"
         :placeholder="$t('page.ops.selectParameter')"
         allow-clear
         show-search
-        option-filter-prop="name"
-        class="w-[220px]"
+        :filter-option="filterSelectOption"
+        class="min-w-[240px] flex-1"
       />
       <RangePicker
         v-model:value="dateRangeFilter"
@@ -623,7 +597,7 @@ const columns = computed(() => [
       </Button>
       <Button
         type="primary"
-        :disabled="!selectedParameterFilter"
+        :disabled="selectedParameterFilters.length === 0"
         class="bg-blue-600 hover:bg-blue-700 disabled:bg-gray-200 disabled:text-gray-400 text-white font-medium border-blue-600"
         @click="showBarChart = !showBarChart"
       >

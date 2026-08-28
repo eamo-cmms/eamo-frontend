@@ -120,73 +120,88 @@ async function updateChart() {
 
     const markLineData: Record<string, unknown>[] = [];
     if (props.showLimits) {
-      if (p.standard_max !== null && p.standard_max !== undefined) {
-        const maxVal = Number(p.standard_max);
-        if (!isNaN(maxVal)) {
-          markLineData.push({
-            name: `${pCode} Max`,
-            yAxis: maxVal,
-            label: {
-              show: true,
-              formatter: isMultiParam ? `${pCode} Max: ${maxVal}` : `Max: ${maxVal}${unit ? ' ' + unit : ''}`,
-              position: 'end',
-              color: '#ef4444',
-              fontSize: 10,
-              fontWeight: 'bold',
-            },
-            lineStyle: {
-              color: '#ef4444',
-              type: 'dashed',
-              width: 1.5,
-            },
-          });
-        }
+      const numericValues = seriesValues.filter((v): v is number => v !== null && !isNaN(v));
+      const dataMax = numericValues.length > 0 ? Math.max(...numericValues) : null;
+      const dataMin = numericValues.length > 0 ? Math.min(...numericValues) : null;
+      const dataAvg = numericValues.length > 0
+        ? Number((numericValues.reduce((a, b) => a + b, 0) / numericValues.length).toFixed(2))
+        : null;
+
+      // 1. Tối đa (Standard Max or Data Max)
+      const maxVal = p.standard_max !== null && p.standard_max !== undefined && !isNaN(Number(p.standard_max))
+        ? Number(p.standard_max)
+        : dataMax;
+
+      if (maxVal !== null) {
+        markLineData.push({
+          name: `${pCode} Max`,
+          yAxis: maxVal,
+          label: {
+            show: true,
+            formatter: isMultiParam ? `${pCode} Max: ${maxVal}` : `Max: ${maxVal}${unit ? ' ' + unit : ''}`,
+            position: 'end',
+            color: '#ef4444',
+            fontSize: 10,
+            fontWeight: 'bold',
+          },
+          lineStyle: {
+            color: '#ef4444',
+            type: 'dashed',
+            width: 1.5,
+          },
+        });
       }
 
-      if (p.standard !== null && p.standard !== undefined) {
-        const stdVal = Number(p.standard);
-        if (!isNaN(stdVal)) {
-          markLineData.push({
-            name: `${pCode} Std`,
-            yAxis: stdVal,
-            label: {
-              show: true,
-              formatter: isMultiParam ? `${pCode} Std: ${stdVal}` : `Std: ${stdVal}${unit ? ' ' + unit : ''}`,
-              position: 'end',
-              color: '#10b981',
-              fontSize: 10,
-              fontWeight: 'bold',
-            },
-            lineStyle: {
-              color: '#10b981',
-              type: 'dashed',
-              width: 1.5,
-            },
-          });
-        }
+      // 2. Trung bình / Chuẩn (Standard or Data Average)
+      const avgOrStdVal = p.standard !== null && p.standard !== undefined && !isNaN(Number(p.standard))
+        ? Number(p.standard)
+        : dataAvg;
+
+      if (avgOrStdVal !== null) {
+        const isStd = p.standard !== null && p.standard !== undefined && !isNaN(Number(p.standard));
+        const prefix = isStd ? 'Std' : 'Avg';
+        markLineData.push({
+          name: `${pCode} ${prefix}`,
+          yAxis: avgOrStdVal,
+          label: {
+            show: true,
+            formatter: isMultiParam ? `${pCode} ${prefix}: ${avgOrStdVal}` : `${prefix}: ${avgOrStdVal}${unit ? ' ' + unit : ''}`,
+            position: 'end',
+            color: '#64748b',
+            fontSize: 10,
+            fontWeight: 'bold',
+          },
+          lineStyle: {
+            color: '#64748b',
+            type: 'dashed',
+            width: 1.5,
+          },
+        });
       }
 
-      if (p.standard_min !== null && p.standard_min !== undefined) {
-        const minVal = Number(p.standard_min);
-        if (!isNaN(minVal)) {
-          markLineData.push({
-            name: `${pCode} Min`,
-            yAxis: minVal,
-            label: {
-              show: true,
-              formatter: isMultiParam ? `${pCode} Min: ${minVal}` : `Min: ${minVal}${unit ? ' ' + unit : ''}`,
-              position: 'end',
-              color: '#ef4444',
-              fontSize: 10,
-              fontWeight: 'bold',
-            },
-            lineStyle: {
-              color: '#ef4444',
-              type: 'dashed',
-              width: 1.5,
-            },
-          });
-        }
+      // 3. Tối thiểu (Standard Min or Data Min)
+      const minVal = p.standard_min !== null && p.standard_min !== undefined && !isNaN(Number(p.standard_min))
+        ? Number(p.standard_min)
+        : dataMin;
+
+      if (minVal !== null) {
+        markLineData.push({
+          name: `${pCode} Min`,
+          yAxis: minVal,
+          label: {
+            show: true,
+            formatter: isMultiParam ? `${pCode} Min: ${minVal}` : `Min: ${minVal}${unit ? ' ' + unit : ''}`,
+            position: 'end',
+            color: '#ef4444',
+            fontSize: 10,
+            fontWeight: 'bold',
+          },
+          lineStyle: {
+            color: '#ef4444',
+            type: 'dashed',
+            width: 1.5,
+          },
+        });
       }
     }
 
