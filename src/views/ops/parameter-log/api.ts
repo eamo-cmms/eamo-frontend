@@ -30,7 +30,8 @@ function getAuthHeadersForUpload() {
 export interface FetchParameterLogsParams {
   withTrashed?: boolean;
   equipment_id?: string;
-  equipment_parameter_id?: string;
+  equipment_parameter_id?: string | string[];
+  equipment_parameter_ids?: string | string[];
   start_date?: string;
   end_date?: string;
 }

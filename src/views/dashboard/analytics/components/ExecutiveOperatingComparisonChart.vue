@@ -48,7 +48,7 @@ async function renderChart() {
     grid: {
       left: '2%',
       right: '4%',
-      bottom: '6%',
+      bottom: '4%',
       top: '12%',
       containLabel: true,
     },
@@ -109,7 +109,8 @@ async function renderChart() {
         name: runningLabel,
         type: 'bar',
         stack: 'total',
-        barWidth: '40%',
+        barWidth: 14,
+        barCategoryGap: '20%',
         itemStyle: {
           color: '#3b82f6',
           borderRadius: [0, 4, 4, 0],
@@ -120,7 +121,8 @@ async function renderChart() {
         name: downtimeLabel,
         type: 'bar',
         stack: 'total',
-        barWidth: '40%',
+        barWidth: 14,
+        barCategoryGap: '20%',
         itemStyle: {
           color: '#ef4444',
           borderRadius: [4, 0, 0, 4],
@@ -155,10 +157,10 @@ watch(
 
     <!-- Chart Body -->
     <Spin :spinning="props.loading" class="flex-1 flex flex-col justify-center">
-      <div v-if="props.data && props.data.length > 0" class="h-[280px]">
-        <EchartsUI ref="chartRef" height="280px" />
+      <div v-if="props.data && props.data.length > 0" class="h-[200px]">
+        <EchartsUI ref="chartRef" height="200px" />
       </div>
-      <div v-else class="h-[280px] flex items-center justify-center">
+      <div v-else class="h-[200px] flex items-center justify-center">
         <Empty :description="$t('page.ops.noChartData')" />
       </div>
     </Spin>

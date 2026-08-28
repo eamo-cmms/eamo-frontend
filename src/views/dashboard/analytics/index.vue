@@ -99,8 +99,7 @@ const paramLogs = ref<ParameterLogItem[]>([]);
 const paramEquipments = ref<ParameterEquipmentOption[]>([]);
 const paramUnits = ref<UnitOption[]>([]);
 
-const selectedEquipmentId = ref<string | undefined>(undefined);
-const selectedParameterId = ref<string | undefined>(undefined);
+const selectedParameterIds = ref<string[]>([]);
 const showLimits = ref<boolean>(false);
 
 function getAuthHeaders(): Record<string, string> {
@@ -193,14 +192,17 @@ async function loadOperatingTimesData(): Promise<void> {
 }
 
 // 4. Parameter Logs
-async function fetchChartLogs(equipmentId: string, parameterId: string): Promise<void> {
+async function fetchChartLogs(parameterIds: string[]): Promise<void> {
+  if (!parameterIds || parameterIds.length === 0) {
+    paramLogs.value = [];
+    return;
+  }
   paramLogsLoading.value = true;
   try {
     const startDate = dayjs().subtract(1, 'month').format('YYYY-MM-DD');
     const endDate = dayjs().format('YYYY-MM-DD');
     const logs = await fetchParameterLogsApi({
-      equipment_id: equipmentId,
-      equipment_parameter_id: parameterId,
+      equipment_parameter_id: parameterIds,
       start_date: startDate,
       end_date: endDate,
     });
@@ -229,14 +231,9 @@ async function loadParameterLogsData(): Promise<void> {
     }));
     paramUnits.value = unitRes;
 
-    if (paramEquipments.value.length > 0) {
-      const firstEquip = paramEquipments.value[0];
-      selectedEquipmentId.value = firstEquip?.id;
-      if (firstEquip?.equipment_parameters && firstEquip.equipment_parameters.length > 0) {
-        selectedParameterId.value = firstEquip.equipment_parameters[0]?.id;
-      } else {
-        paramLogsLoading.value = false;
-      }
+    const allParams = equipRes.flatMap((e) => e.equipment_parameters || []);
+    if (allParams.length > 0) {
+      selectedParameterIds.value = allParams.slice(0, 1).map((p) => p.id);
     } else {
       paramLogsLoading.value = false;
     }
@@ -246,23 +243,17 @@ async function loadParameterLogsData(): Promise<void> {
   }
 }
 
-watch(selectedEquipmentId, (newEquipId) => {
-  if (!newEquipId) return;
-  const equip = paramEquipments.value.find((e) => e.id === newEquipId);
-  const params = equip?.equipment_parameters ?? [];
-  const exists = params.some((p) => p.id === selectedParameterId.value);
-  if (!exists) {
-    selectedParameterId.value = params.length > 0 ? params[0]?.id : undefined;
-  }
-});
-
-watch([selectedEquipmentId, selectedParameterId], ([equipId, paramId]) => {
-  if (equipId && paramId) {
-    fetchChartLogs(equipId, paramId);
-  } else {
-    paramLogs.value = [];
-  }
-});
+watch(
+  selectedParameterIds,
+  (paramIds) => {
+    if (paramIds && paramIds.length > 0) {
+      fetchChartLogs(paramIds);
+    } else {
+      paramLogs.value = [];
+    }
+  },
+  { deep: true }
+);
 
 function getEquipmentCode(id: string) {
   const equip = operatingEquipments.value.find((e) => e.id === id);
@@ -368,47 +359,48 @@ const finalMaintenanceDueData = computed(() => {
   return topData.reverse();
 });
 
-const equipmentSelectOptions = computed(() => {
-  return paramEquipments.value.map((e) => ({
-    value: e.id,
-    label: e.code || e.name || e.id,
-  }));
+const allParameters = computed<ParameterOption[]>(() => {
+  const list: ParameterOption[] = [];
+  paramEquipments.value.forEach((equip) => {
+    (equip.equipment_parameters || []).forEach((param) => {
+      list.push({
+        ...param,
+        equipment_id: equip.id,
+      });
+    });
+  });
+  return list;
 });
 
 const parameterSelectOptions = computed(() => {
-  if (!selectedEquipmentId.value) return [];
-  const equip = paramEquipments.value.find((e) => e.id === selectedEquipmentId.value);
-  return (equip?.equipment_parameters ?? []).map((p) => ({
+  return allParameters.value.map((p) => ({
     value: p.id,
-    label: p.name || p.code || p.id,
+    label: p.code || p.name || p.id,
   }));
 });
 
-const selectedParameterDetails = computed<ParameterOption | null>(() => {
-  if (!selectedEquipmentId.value || !selectedParameterId.value) return null;
-  const equip = paramEquipments.value.find((e) => e.id === selectedEquipmentId.value);
-  return equip?.equipment_parameters?.find((p) => p.id === selectedParameterId.value) ?? null;
-});
-
-const selectedUnitName = computed<string>(() => {
-  const p = selectedParameterDetails.value;
-  if (!p || !p.unit_id) return '';
-  const unit = paramUnits.value.find((u) => u.id === p.unit_id);
-  return unit ? unit.name : '';
+const selectedParametersDetails = computed<ParameterOption[]>(() => {
+  if (selectedParameterIds.value.length === 0) return [];
+  return allParameters.value.filter((p) => selectedParameterIds.value.includes(p.id));
 });
 
 const chartFilteredLogs = computed(() => {
-  if (!selectedEquipmentId.value || !selectedParameterId.value) return [];
-  return [...paramLogs.value].sort((a, b) => {
-    const timeA = dayjs(a.recorded_at || a.created_at).valueOf();
-    const timeB = dayjs(b.recorded_at || b.created_at).valueOf();
-    return timeA - timeB;
-  });
+  if (selectedParameterIds.value.length === 0) return [];
+  return [...paramLogs.value]
+    .filter((log) => selectedParameterIds.value.includes(log.equipment_parameter_id))
+    .sort((a, b) => {
+      const timeA = dayjs(a.recorded_at || a.created_at).valueOf();
+      const timeB = dayjs(b.recorded_at || b.created_at).valueOf();
+      return timeA - timeB;
+    });
 });
 
-function filterSelectOption(input: string, option?: Record<string, unknown>) {
-  if (!option?.label) return false;
-  return String(option.label).toLowerCase().includes(input.toLowerCase());
+function filterSelectOption(input: string, option?: Record<string, any>) {
+  if (!input) return true;
+  const search = input.toLowerCase().trim();
+  const label = String(option?.label ?? '').toLowerCase();
+  const value = String(option?.value ?? '').toLowerCase();
+  return label.includes(search) || value.includes(search);
 }
 
 async function refreshAllDashboardData() {
@@ -472,54 +464,35 @@ onMounted(() => {
           </div>
 
           <!-- Selectors Toolbar -->
-          <div class="flex flex-wrap items-center gap-3.5 py-2.5">
-            <div class="flex items-center gap-2">
-              <span class="text-xs font-semibold text-muted-foreground whitespace-nowrap">
-                {{ $t('page.ops.equipmentLabel') }}:
-              </span>
-              <SkeletonInput
-                v-if="paramLogsLoading && paramEquipments.length === 0"
-                active
-                style="width: 150px;"
-              />
-              <Select
-                v-else
-                v-model:value="selectedEquipmentId"
-                :placeholder="$t('page.ops.selectEquipment')"
-                class="min-w-[150px]"
-                show-search
-                :options="equipmentSelectOptions"
-                :filter-option="filterSelectOption"
-              />
-            </div>
-
-            <div class="flex items-center gap-2">
-              <span class="text-xs font-semibold text-muted-foreground whitespace-nowrap">
-                {{ $t('page.ops.parameterLabel') }}:
-              </span>
-              <SkeletonInput
-                v-if="paramLogsLoading && paramEquipments.length === 0"
-                active
-                style="width: 200px;"
-              />
-              <Select
-                v-else
-                v-model:value="selectedParameterId"
-                :placeholder="$t('page.ops.selectParameter')"
-                class="min-w-[200px]"
-                show-search
-                :options="parameterSelectOptions"
-                :filter-option="filterSelectOption"
-              />
-            </div>
+          <div class="flex items-center gap-2.5 py-2.5 w-full">
+            <span class="text-xs font-semibold text-muted-foreground whitespace-nowrap">
+              {{ $t('page.ops.parameterLabel') }}:
+            </span>
+            <SkeletonInput
+              v-if="paramLogsLoading && paramEquipments.length === 0"
+              active
+              class="w-full"
+            />
+            <Select
+              v-else
+              v-model:value="selectedParameterIds"
+              mode="multiple"
+              :max-tag-count="'responsive'"
+              :placeholder="$t('page.ops.selectParameter')"
+              class="w-full"
+              show-search
+              allow-clear
+              :options="parameterSelectOptions"
+              :filter-option="filterSelectOption"
+            />
           </div>
 
           <!-- Line Chart -->
           <div class="flex-1 min-h-[220px]">
             <AnalyticsTrends
               :items="chartFilteredLogs"
-              :parameter-info="selectedParameterDetails"
-              :unit-name="selectedUnitName"
+              :parameters="selectedParametersDetails"
+              :units="paramUnits"
               :loading="paramLogsLoading"
               :show-limits="showLimits"
             />

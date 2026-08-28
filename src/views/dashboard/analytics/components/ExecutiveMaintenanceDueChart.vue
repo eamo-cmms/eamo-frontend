@@ -58,8 +58,8 @@ async function renderChart() {
     grid: {
       left: '2%',
       right: '6%',
-      bottom: '6%',
-      top: '6%',
+      bottom: '4%',
+      top: '4%',
       containLabel: true,
     },
     tooltip: {
@@ -108,7 +108,8 @@ async function renderChart() {
       {
         name: $t('page.ops.chartRemainingHours'),
         type: 'bar',
-        barWidth: '40%',
+        barWidth: 14,
+        barCategoryGap: '20%',
         data: seriesData,
       },
     ],
@@ -141,10 +142,10 @@ watch(
 
     <!-- Chart Body -->
     <Spin :spinning="props.loading" class="flex-1 flex flex-col justify-center">
-      <div v-if="props.data && props.data.length > 0" class="h-[280px]">
-        <EchartsUI ref="chartRef" height="280px" />
+      <div v-if="props.data && props.data.length > 0" class="h-[200px]">
+        <EchartsUI ref="chartRef" height="200px" />
       </div>
-      <div v-else class="h-[280px] flex items-center justify-center">
+      <div v-else class="h-[200px] flex items-center justify-center">
         <Empty :description="$t('page.ops.noChartData')" />
       </div>
     </Spin>

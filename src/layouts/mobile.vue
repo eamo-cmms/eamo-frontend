@@ -439,12 +439,12 @@ async function handleMakeAll() {
       <!-- Right Action Icons -->
       <div class="flex items-center gap-1 sm:gap-2">
         <!-- Search Button -->
-        <VbenIconButton
+        <!-- <VbenIconButton
           class="text-foreground"
           @click="searchModalVisible = true"
         >
           <IconifyIcon icon="lucide:search" class="size-4" />
-        </VbenIconButton>
+        </VbenIconButton> -->
 
         <!-- Mobile Notification Dropdown -->
         <MobileNotificationDropdown
