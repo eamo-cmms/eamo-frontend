@@ -17,7 +17,7 @@ Before setting up the project, ensure that the host machine satisfies the follow
 ### 2.1. Clone the Repository
 Retrieve the source files from the remote server:
 ```bash
-git clone https://github.com/eamo-mes/eamo-frontend.git
+git clone https://github.com/eamo-cmms/eamo-frontend.git
 cd eamo-frontend
 ```
 
