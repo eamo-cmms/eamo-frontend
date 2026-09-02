@@ -40,6 +40,7 @@ interface Props extends ModalProps {
 const props = withDefaults(defineProps<Props>(), {
   appendToMain: false,
   destroyOnClose: false,
+  draggable: true,
   modalApi: undefined,
 });
 

@@ -22,7 +22,9 @@ const { globalEscapeShortcutKey } = usePreferences();
 /**
  * 默认配置
  */
-const DEFAULT_MODAL_PROPS: Partial<ModalProps> = {};
+const DEFAULT_MODAL_PROPS: Partial<ModalProps> = {
+  draggable: true,
+};
 
 export function setDefaultModalProps(props: Partial<ModalProps>) {
   Object.assign(DEFAULT_MODAL_PROPS, props);

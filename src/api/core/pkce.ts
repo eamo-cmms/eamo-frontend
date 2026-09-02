@@ -2,7 +2,11 @@ import axios from 'axios';
 import { AUTH_AUTHORIZE_URL, AUTH_TOKEN_URL, API_LOGOUT_URL } from '#/api/config';
 
 const CLIENT_ID = import.meta.env.VITE_AUTH_CLIENT_ID as string;
-const REDIRECT_URI = import.meta.env.VITE_AUTH_REDIRECT_URI ?? 'http://localhost:5173/auth/callback';
+const defaultRedirectUri =
+  typeof window !== 'undefined'
+    ? `${window.location.origin}/auth/callback`
+    : 'http://localhost:5173/auth/callback';
+const REDIRECT_URI = import.meta.env.VITE_AUTH_REDIRECT_URI ?? defaultRedirectUri;
 const AUTH_URL = import.meta.env.VITE_AUTH_AUTHORIZE_URL ?? AUTH_AUTHORIZE_URL;
 const TOKEN_URL = import.meta.env.VITE_AUTH_TOKEN_URL ?? AUTH_TOKEN_URL;
 

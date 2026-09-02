@@ -507,7 +507,7 @@ onMounted(() => {
             <template v-else-if="column.key === 'actions'">
               <div class="flex items-center justify-end gap-1.5 whitespace-nowrap">
                 <Button
-                  v-if="isCurrentUserAdmin && getUserRoles(record).some((r) => ['manager', 'engineer'].includes(r.toLowerCase()))"
+                  v-if="getUserRoles(record).some((r) => ['manager', 'engineer'].includes(r.toLowerCase()))"
                   size="small"
                   class="rounded border-purple-300 text-purple-700 bg-purple-50/60 hover:bg-purple-100 hover:text-purple-800 font-medium"
                   @click="openPermissionModal(record as UserItem)"

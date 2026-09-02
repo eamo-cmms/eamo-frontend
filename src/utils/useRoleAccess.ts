@@ -9,12 +9,17 @@ import { useUserStore } from '@vben/stores';
 export function useRoleAccess() {
   const userStore = useUserStore();
 
-  const userRoles = computed<string[]>(() => userStore.userInfo?.roles || []);
+  const userRoles = computed<string[]>(() => {
+    const roles = userStore.userInfo?.roles || (userStore as any).userRoles || [];
+    return Array.isArray(roles) ? roles : [roles];
+  });
 
   const isAdmin = computed(() => true);
   const isManager = computed(() => true);
   const isEngineer = computed(() => true);
-  const isGuest = computed(() => userRoles.value.includes('guest'));
+  const isGuest = computed(() =>
+    userRoles.value.some((r) => String(r).toLowerCase() === 'guest')
+  );
 
   return {
     isAdmin,

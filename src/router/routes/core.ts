@@ -41,6 +41,22 @@ const coreRoutes: RouteRecordRaw[] = [
     children: [],
   },
   {
+    name: 'LoginRedirect',
+    path: '/login',
+    redirect: () => preferences.app.defaultHomePath,
+    meta: {
+      ignoreAccess: true,
+    },
+  },
+  {
+    name: 'AnalyticsRedirect',
+    path: '/analytics',
+    redirect: () => preferences.app.defaultHomePath,
+    meta: {
+      ignoreAccess: true,
+    },
+  },
+  {
     name: 'AuthCallback',
     path: '/auth/callback',
     component: () => import('#/views/_core/authentication/callback.vue'),

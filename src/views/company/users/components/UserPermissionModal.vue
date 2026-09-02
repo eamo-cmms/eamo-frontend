@@ -21,6 +21,10 @@ import {
 } from '#/api/core/permissions';
 import type { UserItem } from '#/api/core/users';
 import { $t } from '#/locales';
+import { useUserStore } from '@vben/stores';
+
+const userStore = useUserStore();
+const isCurrentUserAdmin = computed(() => (userStore.userInfo?.roles || []).includes('admin'));
 
 const props = defineProps<{
   open: boolean;
@@ -185,7 +189,7 @@ function toggleSelectAll() {
 }
 
 async function handleSave() {
-  if (!props.user) return;
+  if (!isCurrentUserAdmin.value || !props.user) return;
   saving.value = true;
   try {
     let permsToSync = selectedPermissions.value;
@@ -228,7 +232,7 @@ async function handleSave() {
           <Button
             type="primary"
             :loading="saving"
-            :disabled="isTargetAdmin || isTargetGuest"
+            :disabled="!isCurrentUserAdmin || isTargetAdmin || isTargetGuest"
             class="bg-[#5c3e35] hover:bg-[#4b332b] border-[#5c3e35] text-white font-medium px-5"
             @click="handleSave"
           >

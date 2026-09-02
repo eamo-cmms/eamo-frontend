@@ -73,11 +73,11 @@ onMounted(async () => {
 
     let redirectPath = stateParam ? decodeURIComponent(stateParam) : undefined;
 
-    if (!redirectPath) {
+    if (!redirectPath || redirectPath === '/analytics' || redirectPath === '/login' || redirectPath === '/') {
       if (isMobilePortal) {
         redirectPath = '/portal';
       } else {
-        redirectPath = userInfo.homePath || preferences.app.defaultHomePath;
+        redirectPath = userInfo.homePath || preferences.app.defaultHomePath || '/dashboard/workspace';
       }
     }
 

@@ -23,6 +23,10 @@ async function bootstrap(namespace: string) {
   // 初始化表单组件
   await initSetupVbenForm();
 
+  // Khởi tạo tính năng kéo thả (draggable) cho toàn bộ Modal
+  const { setupGlobalModalDraggable } = await import('#/utils/modalDraggable');
+  setupGlobalModalDraggable();
+
   // // 设置弹窗的默认配置
   // setDefaultModalProps({
   //   fullscreenButton: false,
