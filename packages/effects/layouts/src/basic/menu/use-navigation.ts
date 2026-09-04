@@ -10,6 +10,9 @@ function useNavigation() {
 
   // 初始化路由映射
   const initRouteMetaMap = () => {
+    if (!router?.getRoutes) {
+      return;
+    }
     const routes = router.getRoutes();
     routes.forEach((route) => {
       routeMetaMap.set(route.path, route);
@@ -19,7 +22,7 @@ function useNavigation() {
   initRouteMetaMap();
 
   // 监听路由变化
-  router.afterEach(() => {
+  router?.afterEach?.(() => {
     initRouteMetaMap();
   });
 
@@ -34,7 +37,7 @@ function useNavigation() {
   };
 
   const resolveHref = (path: string): string => {
-    return router.resolve(path).href;
+    return router?.resolve ? router.resolve(path).href : path;
   };
 
   const navigation = async (path: string) => {
@@ -52,11 +55,13 @@ function useNavigation() {
         openWindow(path, { target: '_blank' });
       } else if (openInNewWindow) {
         openRouteInNewWindow(resolveHref(path));
-      } else {
+      } else if (router?.push) {
         await router.push({
           path,
           query,
         });
+      } else {
+        window.location.href = path;
       }
     } catch (error) {
       console.error('Navigation failed:', error);

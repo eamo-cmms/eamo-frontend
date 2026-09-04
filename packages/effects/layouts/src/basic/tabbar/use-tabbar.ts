@@ -68,6 +68,7 @@ export function useTabbar() {
    * 初始化固定标签页
    */
   const initAffixTabs = () => {
+    if (!router?.getRoutes) return;
     const affixTabs = filterTree(router.getRoutes(), (route) => {
       return !!route.meta?.affixTab;
     });
