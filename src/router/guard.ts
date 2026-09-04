@@ -143,12 +143,18 @@ function setupAccessGuard(router: Router) {
     } else if (
       to.fullPath &&
       to.fullPath !== preferences.app.defaultHomePath &&
+      to.fullPath !== '/analytics' &&
+      to.fullPath !== '/dashboard' &&
       to.name !== 'AuthCallback'
     ) {
       // Preserve the originally-requested path (important for mobile /portal/* routes)
       redirectPath = to.fullPath;
     } else {
-      redirectPath = userInfo.homePath || preferences.app.defaultHomePath;
+      const home = preferences.app.defaultHomePath;
+      redirectPath =
+        userInfo.homePath && userInfo.homePath !== '/dashboard' && userInfo.homePath !== '/analytics'
+          ? userInfo.homePath
+          : (home && home !== '/analytics' && home !== '/login' ? home : '/dashboard/workspace');
     }
 
     return {

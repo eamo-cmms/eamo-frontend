@@ -73,11 +73,22 @@ onMounted(async () => {
 
     let redirectPath = stateParam ? decodeURIComponent(stateParam) : undefined;
 
-    if (!redirectPath || redirectPath === '/analytics' || redirectPath === '/login' || redirectPath === '/') {
+    if (
+      !redirectPath ||
+      redirectPath === '/analytics' ||
+      redirectPath === '/dashboard/analytics' ||
+      redirectPath === '/dashboard' ||
+      redirectPath === '/login' ||
+      redirectPath === '/'
+    ) {
       if (isMobilePortal) {
         redirectPath = '/portal';
       } else {
-        redirectPath = userInfo.homePath || preferences.app.defaultHomePath || '/dashboard/workspace';
+        const home = preferences.app.defaultHomePath;
+        redirectPath =
+          userInfo.homePath && userInfo.homePath !== '/dashboard' && userInfo.homePath !== '/analytics'
+            ? userInfo.homePath
+            : (home && home !== '/analytics' && home !== '/login' ? home : '/dashboard/workspace');
       }
     }
 

@@ -14,6 +14,8 @@ import {
 import { preferences, usePreferences } from '@vben/preferences';
 import { useAccessStore, useUserStore } from '@vben/stores';
 
+import { IconifyIcon } from '@vben/icons';
+import { VbenIconButton } from '@vben/common-ui';
 import { $t } from '#/locales';
 import { useAuthStore } from '#/store';
 import { onUnmounted } from 'vue';
@@ -91,6 +93,13 @@ onUnmounted(() => {
 const showDot = computed(() => unreadCount.value > 0);
 
 const menus = computed(() => [
+  {
+    handler: () => {
+      router.push('/portal');
+    },
+    icon: 'lucide:smartphone',
+    text: 'Giao diện vận hành (OI)',
+  },
   {
     handler: () => {
       router.push({ name: 'Profile' });
@@ -219,6 +228,15 @@ watch(
 
 <template>
   <BasicLayout @clear-preferences-and-logout="handleLogout">
+    <template #header-right-170>
+      <VbenIconButton
+        class="text-foreground mr-1"
+        title="Chuyển sang giao diện vận hành (OI)"
+        @click="router.push('/portal')"
+      >
+        <IconifyIcon icon="lucide:smartphone" class="size-4" />
+      </VbenIconButton>
+    </template>
     <template #user-dropdown>
       <UserDropdown
         :avatar

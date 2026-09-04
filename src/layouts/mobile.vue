@@ -121,31 +121,10 @@ const floatMenuItems = computed(() => [
   },
 ]);
 
-// Expanded menu groups state
-const expandedKeys = ref<Record<string, boolean>>({});
-
-function toggleExpand(key: string) {
-  expandedKeys.value[key] = !expandedKeys.value[key];
-}
-
-// Dynamic menus loaded from Web Admin accessStore
+// Dynamic menus loaded from Web Admin accessStore (used for Search)
 const webAdminMenus = computed(() => {
   const menus: any[] = accessStore.accessMenus || [];
   return menus.filter((item) => !isHideInMenu(item));
-});
-
-// Auto expand active menu parent when drawer opens
-watch(drawerVisible, (val) => {
-  if (val) {
-    webAdminMenus.value.forEach((item) => {
-      if (
-        item.children &&
-        item.children.some((child: any) => route.path.startsWith(child.path))
-      ) {
-        expandedKeys.value[item.path] = true;
-      }
-    });
-  }
 });
 
 // Notification State
@@ -438,6 +417,15 @@ async function handleMakeAll() {
 
       <!-- Right Action Icons -->
       <div class="flex items-center gap-1 sm:gap-2">
+        <!-- Switch to Web Dashboard (UI) Button -->
+        <VbenIconButton
+          class="text-foreground"
+          title="Chuyển sang giao diện Web (UI)"
+          @click="handleNavigate('/dashboard/workspace')"
+        >
+          <IconifyIcon icon="lucide:monitor" class="size-4" />
+        </VbenIconButton>
+
         <!-- Search Button -->
         <!-- <VbenIconButton
           class="text-foreground"
@@ -667,81 +655,6 @@ async function handleMakeAll() {
               t("page.portal.emergencyStop") || "Dừng khẩn cấp"
             }}</span>
           </button>
-
-          <div class="my-2 border-t border-slate-800/80"></div>
-
-          <!-- Dynamic Web Admin Menus -->
-          <div
-            v-for="menu in webAdminMenus"
-            :key="menu.path"
-            class="flex flex-col gap-0.5"
-          >
-            <!-- Parent Menu with Children -->
-            <template v-if="menu.children && menu.children.length > 0">
-              <div
-                @click="toggleExpand(menu.path)"
-                class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-400 hover:text-slate-200 hover:bg-slate-800/60 cursor-pointer transition-colors"
-              >
-                <div class="flex items-center gap-3 min-w-0">
-                  <IconifyIcon
-                    :icon="getMenuIcon(menu, 'lucide:folder')"
-                    class="text-base flex-shrink-0 text-indigo-400"
-                  />
-                  <span class="truncate">{{ getMenuTitle(menu) }}</span>
-                </div>
-                <IconifyIcon
-                  icon="lucide:chevron-down"
-                  :class="{ 'rotate-180': expandedKeys[menu.path] }"
-                  class="text-xs transition-transform duration-200 flex-shrink-0 opacity-70"
-                />
-              </div>
-
-              <!-- Collapsible Sub-menu items -->
-              <div
-                v-show="expandedKeys[menu.path]"
-                class="flex flex-col gap-0.5 pl-3.5 ml-2 border-l border-slate-800 my-0.5"
-              >
-                <button
-                  v-for="child in menu.children.filter(
-                    (c: any) => !isHideInMenu(c),
-                  )"
-                  :key="child.path"
-                  @click="handleNavigate(child.path)"
-                  :class="[
-                    route.path === child.path
-                      ? 'bg-indigo-600 text-white font-bold'
-                      : 'text-slate-300 hover:bg-slate-800/80',
-                  ]"
-                  class="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs transition-all cursor-pointer border-0 text-left"
-                >
-                  <IconifyIcon
-                    :icon="getMenuIcon(child, 'lucide:file-text')"
-                    class="text-sm flex-shrink-0"
-                  />
-                  <span class="truncate">{{ getMenuTitle(child) }}</span>
-                </button>
-              </div>
-            </template>
-
-            <!-- Single Menu Item (No Children) -->
-            <template v-else>
-              <button
-                @click="handleNavigate(menu.path)"
-                :class="[
-                  route.path === menu.path
-                    ? 'bg-indigo-600 text-white font-bold'
-                    : 'text-slate-300 hover:bg-slate-800/80',
-                ]"
-                class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs transition-all cursor-pointer border-0 text-left"
-              >
-                <IconifyIcon
-                  :icon="getMenuIcon(menu, 'lucide:file-text')"
-                  class="text-base flex-shrink-0"
-                />
-                <span class="truncate">{{ getMenuTitle(menu) }}</span>
-              </button>
-            </template>
-          </div>
         </div>
 
         <!-- Sidebar Footer Controls (Language, Theme & Logout) -->

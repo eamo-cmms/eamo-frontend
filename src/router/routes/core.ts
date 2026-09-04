@@ -37,13 +37,23 @@ const coreRoutes: RouteRecordRaw[] = [
     },
     name: 'Root',
     path: '/',
-    redirect: preferences.app.defaultHomePath,
+    redirect: () => {
+      const home = preferences.app.defaultHomePath;
+      return home && home !== '/' && home !== '/analytics' && home !== '/login' && home !== '/dashboard'
+        ? home
+        : '/dashboard/workspace';
+    },
     children: [],
   },
   {
     name: 'LoginRedirect',
     path: '/login',
-    redirect: () => preferences.app.defaultHomePath,
+    redirect: () => {
+      const home = preferences.app.defaultHomePath;
+      return home && home !== '/login' && home !== '/analytics' && home !== '/dashboard'
+        ? home
+        : '/dashboard/workspace';
+    },
     meta: {
       ignoreAccess: true,
     },
@@ -51,7 +61,7 @@ const coreRoutes: RouteRecordRaw[] = [
   {
     name: 'AnalyticsRedirect',
     path: '/analytics',
-    redirect: () => preferences.app.defaultHomePath,
+    redirect: '/dashboard/workspace',
     meta: {
       ignoreAccess: true,
     },

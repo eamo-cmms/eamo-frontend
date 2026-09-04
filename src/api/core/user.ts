@@ -25,7 +25,7 @@ export async function getUserInfoApi() {
       realName: rawUser.name,
       avatar: rawUser.avatar || '/avatar.png',
       desc: 'Administrator',
-      homePath: '/dashboard',
+      homePath: rawUser.home_path || rawUser.homePath || '/dashboard/workspace',
       roles: Array.isArray(rawUser.roles) && rawUser.roles.length > 0
         ? rawUser.roles
         : rawUser.role
@@ -39,7 +39,8 @@ export async function getUserInfoApi() {
     if (error?.response?.status === 401) {
       accessStore.setAccessToken(null);
       const { redirectToLogin } = await import('#/api/core/pkce');
-      await redirectToLogin();
+      const hashPath = typeof window !== 'undefined' ? window.location.hash.replace(/^#/, '') : '';
+      await redirectToLogin(hashPath);
     }
     throw error;
   }
@@ -66,7 +67,7 @@ export async function updateUserInfoApi(data: any) {
     realName: rawUser.name,
     avatar: rawUser.avatar || '/avatar.png',
     desc: 'Administrator',
-    homePath: '/dashboard',
+    homePath: rawUser.home_path || rawUser.homePath || '/dashboard/workspace',
     roles: rawUser.roles || [],
     token: token || '',
   };

@@ -26,8 +26,12 @@ package-lock.json
 .pnpm-store
 # local env files
 .env
+.env.*
+.env*.local
+*.env
+.env.production
+.env.localhost
 .env.local
-.env.*.local
 .eslintcache
 
 logs

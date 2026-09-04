@@ -49,6 +49,10 @@ function handleProfile() {
   router.push('/portal/profile');
 }
 
+function handleGoToUI() {
+  router.push('/dashboard/workspace');
+}
+
 function handleLogout() {
   emit('logout');
 }
@@ -89,8 +93,16 @@ function handleLogout() {
           </div>
         </div>
 
-        <!-- Dropdown Menu Actions (Only Profile & Logout) -->
+        <!-- Dropdown Menu Actions -->
         <div class="p-1 flex flex-col gap-0.5">
+          <button 
+            @click="handleGoToUI"
+            class="mx-1 flex cursor-pointer items-center rounded-md px-2.5 py-2 leading-6 text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 transition-colors border-0 text-left"
+          >
+            <IconifyIcon icon="lucide:monitor" class="mr-2 size-4 text-indigo-500" />
+            <span class="flex-1 truncate">Giao diện Web (UI)</span>
+          </button>
+
           <button 
             @click="handleProfile"
             class="mx-1 flex cursor-pointer items-center rounded-md px-2.5 py-2 leading-6 text-xs font-medium text-slate-700 dark:text-zinc-200 hover:bg-slate-100 dark:hover:bg-zinc-800 transition-colors border-0 text-left"

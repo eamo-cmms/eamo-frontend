@@ -16,6 +16,8 @@
     <script>
       if (window.location.pathname.startsWith("/auth/callback")) {
         window.location.replace("/#" + window.location.pathname + window.location.search);
+      } else if (window.location.pathname.startsWith("/portal")) {
+        window.location.replace("/#" + window.location.pathname + window.location.search);
       } else if (window.location.pathname === "/login" || window.location.pathname === "/analytics") {
         window.location.replace("/#/dashboard/workspace");
       }

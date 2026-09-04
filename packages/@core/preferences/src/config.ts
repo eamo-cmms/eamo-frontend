@@ -16,7 +16,7 @@ const defaultPreferences: Preferences = {
     contentPaddingRight: 0,
     contentPaddingTop: 0,
     defaultAvatar: '/avatar.png',
-    defaultHomePath: '/analytics',
+    defaultHomePath: '/dashboard/workspace',
     dynamicTitle: true,
     enableCheckUpdates: true,
     enableCopyPreferences: true,
