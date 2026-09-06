@@ -15,6 +15,7 @@ export interface ParameterOption {
   standard_max?: number | string | null;
   standard_min?: number | string | null;
   standard?: number | string | null;
+  equipment_id?: string;
 }
 
 export interface EquipmentOption {

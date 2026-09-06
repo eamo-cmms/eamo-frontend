@@ -61,10 +61,11 @@ function getAuthHeaders() {
 
 async function loadEquipments() {
   try {
-    const res = await axios.get(`${API_BASE_URL}/v1/equipment?paginate=false`, {
+    const res = await axios.get(`${API_BASE_URL}/v1/equipment`, {
       headers: getAuthHeaders(),
+      params: { all: true },
     });
-    const data = (res.data?.data ?? res.data ?? []) as any[];
+    const data = (res.data?.data || []) as any[];
     equipments.value = data.map((item) => {
       let lm = item.last_maintenance;
       if (typeof lm === 'string') {

@@ -45,7 +45,7 @@ const userOptions = computed(() =>
 async function loadEquipments(): Promise<void> {
   try {
     const raw = await requestClient.get('/v1/equipment', {
-      params: { per_page: 1000 },
+      params: { all: true },
     });
     equipments.value = Array.isArray(raw) ? (raw as EquipmentOption[]) : [];
   } catch {

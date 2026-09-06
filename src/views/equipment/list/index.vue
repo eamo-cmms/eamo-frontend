@@ -204,10 +204,10 @@ async function loadEquipments(page = currentPage.value, size = pageSize.value) {
       headers: getAuthHeaders(),
       params,
     });
-    const raw = res.data?.data ?? res.data ?? [];
-    equipments.value = Array.isArray(raw) ? raw : [];
-    total.value = res.data?.total ?? equipments.value.length;
-    currentPage.value = res.data?.current_page ?? page;
+    const pageData = res.data?.data;
+    equipments.value = pageData?.data || [];
+    total.value = pageData?.total || 0;
+    currentPage.value = pageData?.current_page || page;
   } catch (err: any) {
     message.error(err?.response?.data?.message || $t('page.equipment.msgLoadListError'));
   } finally {

@@ -194,7 +194,7 @@ export async function listMaintenanceSchedulesApi(
 
 export async function listEquipmentsApi(): Promise<EquipmentOption[]> {
   const res = await requestClient.get<EquipmentOption[]>('/v1/equipment', {
-    params: { per_page: 1000 },
+    params: { all: true },
   });
   return Array.isArray(res) ? res : [];
 }

@@ -170,10 +170,9 @@ async function loadAllEquipments() {
   try {
     const res = await axios.get(`${API_BASE_URL}/v1/equipment`, {
       headers: getAuthHeaders(),
-      params: { per_page: 1000 },
+      params: { all: true },
     });
-    const raw = res.data?.data ?? res.data ?? [];
-    allEquipments.value = Array.isArray(raw) ? raw : [];
+    allEquipments.value = res.data?.data || [];
   } catch {
     // silently fail
   }

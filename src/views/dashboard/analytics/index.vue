@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { onMounted, ref, computed, watch } from 'vue';
 import axios from 'axios';
-import { Select, Switch, SkeletonInput, Button } from 'ant-design-vue';
+import { Select, Switch, SkeletonInput } from 'ant-design-vue';
 import dayjs from 'dayjs';
 import { useAccessStore } from '@vben/stores';
 import { API_BASE_URL } from '#/api/config';
@@ -157,12 +157,12 @@ async function loadOperatingTimesData(): Promise<void> {
     const headers = getAuthHeaders();
     const [itemsRes, equipmentsRes, maintenanceRes] = await Promise.all([
       axios.get(`${API_BASE_URL}/v1/equipment/error-monitoring/operating-times`, { headers }),
-      axios.get(`${API_BASE_URL}/v1/equipment?paginate=false`, { headers }),
+      axios.get(`${API_BASE_URL}/v1/equipment?all=true`, { headers }),
       axios.get(`${API_BASE_URL}/v1/equipment/error-monitoring/operating-times/maintenance-status`, { headers }),
     ]);
 
     operatingItems.value = itemsRes.data?.data ?? itemsRes.data ?? [];
-    const equipments = equipmentsRes.data?.data ?? equipmentsRes.data ?? [];
+    const equipments = equipmentsRes.data?.data || [];
     operatingEquipments.value = equipments.map((item: any) => {
       let lm = item.last_maintenance;
       if (typeof lm === 'string') {

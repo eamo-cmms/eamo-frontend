@@ -40,10 +40,9 @@ async function loadEquipments() {
   try {
     const res = await axios.get(`${API_BASE_URL}/v1/equipment`, {
       headers: getAuthHeaders(),
-      params: { per_page: 1000 },
+      params: { all: true },
     });
-    const raw = res.data?.data ?? res.data ?? [];
-    const list = Array.isArray(raw) ? raw : [];
+    const list = (res.data?.data || []) as any[];
     equipments.value = list.map((item: { id: string; code: string; name?: string | null }) => ({
       id: item.id,
       code: item.code,

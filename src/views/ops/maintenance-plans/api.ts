@@ -61,7 +61,7 @@ export interface FetchMaintenancePlansResult {
  */
 export async function fetchEquipmentsApi(): Promise<EquipmentOption[]> {
   const res = await requestClient.get<EquipmentOption[]>('/v1/equipment', {
-    params: { per_page: 1000 },
+    params: { all: true },
   });
   return Array.isArray(res) ? res : [];
 }

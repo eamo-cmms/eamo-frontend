@@ -362,10 +362,9 @@ async function fetchEquipmentData() {
   try {
     const res = await axios.get(`${API_BASE_URL}/v1/equipment`, {
       headers: getAuthHeaders(),
-      params: { per_page: 1000 },
+      params: { all: true },
     });
-    const raw = res.data?.data ?? res.data ?? [];
-    rawEquipments.value = Array.isArray(raw) ? raw : [];
+    rawEquipments.value = res.data?.data || [];
 
     if (props.currentEquipmentId) {
       getFamilyIds(props.currentEquipmentId).forEach((id) =>

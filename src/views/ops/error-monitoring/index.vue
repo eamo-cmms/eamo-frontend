@@ -95,17 +95,17 @@ const statusOptions = [
   { label: "Restarted", value: "restarted" },
 ];
 
-function filterEquipmentOption(input: string, option?: { name?: string; code?: string; label?: string }): boolean {
+function filterEquipmentOption(input: string, option?: any): boolean {
   if (!option) return false;
-  const name = option.name || option.label || "";
-  const code = option.code || "";
+  const name = String(option.name || option.label || "");
+  const code = String(option.code || "");
   const query = input.toLowerCase();
   return name.toLowerCase().includes(query) || code.toLowerCase().includes(query);
 }
 
-function filterErrorOption(input: string, option?: { name?: string; label?: string; value?: string }): boolean {
+function filterErrorOption(input: string, option?: any): boolean {
   if (!option) return false;
-  const name = option.name || option.label || "";
+  const name = String(option.name || option.label || "");
   return name.toLowerCase().includes(input.toLowerCase());
 }
 
@@ -134,13 +134,9 @@ async function loadInitialData() {
   try {
     const equipRes = await axios.get(`${API_BASE_URL}/v1/equipment`, {
       headers: getAuthHeaders(),
-      params: { paginate: "false" },
+      params: { all: true },
     });
-    // API trả về mảng trực tiếp khi paginate=false, hoặc { data: [...] } nếu paginated
-    const rawEquip = equipRes.data;
-    const equipData: RawEquipmentItem[] = Array.isArray(rawEquip)
-      ? rawEquip
-      : (rawEquip?.data ?? []);
+    const equipData: RawEquipmentItem[] = equipRes.data?.data || [];
     equipments.value = equipData.map((item) => ({
       id: item.id,
       code: item.code,
