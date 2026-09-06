@@ -190,7 +190,8 @@ export async function fetchEquipmentsApi(): Promise<RawEquipmentItem[]> {
       params: { all: true },
     }
   );
-  return res.data?.data || [];
+  const raw = res.data?.data ?? res.data ?? [];
+  return Array.isArray(raw) ? raw : (raw?.data || []);
 }
 
 /**

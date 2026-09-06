@@ -162,7 +162,8 @@ async function loadOperatingTimesData(): Promise<void> {
     ]);
 
     operatingItems.value = itemsRes.data?.data ?? itemsRes.data ?? [];
-    const equipments = equipmentsRes.data?.data || [];
+    const rawEquip = equipmentsRes.data?.data ?? equipmentsRes.data ?? [];
+    const equipments = Array.isArray(rawEquip) ? rawEquip : (rawEquip?.data || []);
     operatingEquipments.value = equipments.map((item: any) => {
       let lm = item.last_maintenance;
       if (typeof lm === 'string') {
@@ -223,15 +224,16 @@ async function loadParameterLogsData(): Promise<void> {
       fetchUnitsApi(),
     ]);
 
-    paramEquipments.value = equipRes.map((item) => ({
+    const equipList = Array.isArray(equipRes) ? equipRes : ((equipRes as any)?.data || []);
+    paramEquipments.value = equipList.map((item: any) => ({
       id: item.id,
       code: item.code,
       name: item.name || item.code,
       equipment_parameters: item.equipment_parameters || [],
     }));
-    paramUnits.value = unitRes;
+    paramUnits.value = Array.isArray(unitRes) ? unitRes : ((unitRes as any)?.data || []);
 
-    const allParams = equipRes.flatMap((e) => e.equipment_parameters || []);
+    const allParams = equipList.flatMap((e: any) => e.equipment_parameters || []);
     if (allParams.length > 0) {
       selectedParameterIds.value = allParams.slice(0, 1).map((p) => p.id);
     } else {
