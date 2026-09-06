@@ -1047,6 +1047,10 @@
     "empty": "No notifications found"
   },
   "portal": {
+    "switchToOI": "Switch to Operation Interface (OI)",
+    "oiTitle": "Operation Interface (OI)",
+    "switchToUI": "Switch to Web Interface (UI)",
+    "uiTitle": "Web Interface (UI)",
     "menuTitle": "Web Admin",
     "mobileTitle": "Mobile Portal",
     "title": "Workspace",

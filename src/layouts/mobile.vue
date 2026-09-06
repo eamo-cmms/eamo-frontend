@@ -420,7 +420,7 @@ async function handleMakeAll() {
         <!-- Switch to Web Dashboard (UI) Button -->
         <VbenIconButton
           class="text-foreground"
-          title="Chuyển sang giao diện Web (UI)"
+          :title="t('page.portal.switchToUI')"
           @click="handleNavigate('/dashboard/workspace')"
         >
           <IconifyIcon icon="lucide:monitor" class="size-4" />

@@ -98,7 +98,7 @@ const menus = computed(() => [
       router.push('/portal');
     },
     icon: 'lucide:smartphone',
-    text: 'Giao diện vận hành (OI)',
+    text: $t('page.portal.oiTitle'),
   },
   {
     handler: () => {
@@ -231,7 +231,7 @@ watch(
     <template #header-right-170>
       <VbenIconButton
         class="text-foreground mr-1"
-        title="Chuyển sang giao diện vận hành (OI)"
+        :title="$t('page.portal.switchToOI')"
         @click="router.push('/portal')"
       >
         <IconifyIcon icon="lucide:smartphone" class="size-4" />

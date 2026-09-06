@@ -1039,6 +1039,10 @@
     "empty": "Không có thông báo nào."
   },
   "portal": {
+    "switchToOI": "Chuyển sang giao diện vận hành (OI)",
+    "oiTitle": "Giao diện vận hành (OI)",
+    "switchToUI": "Chuyển sang giao diện Web (UI)",
+    "uiTitle": "Giao diện Web (UI)",
     "menuTitle": "Web Admin",
     "mobileTitle": "Mobile Portal",
     "title": "Không gian làm việc",

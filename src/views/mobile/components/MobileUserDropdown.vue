@@ -100,7 +100,7 @@ function handleLogout() {
             class="mx-1 flex cursor-pointer items-center rounded-md px-2.5 py-2 leading-6 text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 transition-colors border-0 text-left"
           >
             <IconifyIcon icon="lucide:monitor" class="mr-2 size-4 text-indigo-500" />
-            <span class="flex-1 truncate">Giao diện Web (UI)</span>
+            <span class="flex-1 truncate">{{ $t('page.portal.uiTitle') || 'Giao diện Web (UI)' }}</span>
           </button>
 
           <button 
